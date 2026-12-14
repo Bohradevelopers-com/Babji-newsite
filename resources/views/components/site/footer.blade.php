@@ -1,41 +1,31 @@
-@php
-    $productLinks = [
-        ['label' => 'Hinges and slides', 'q' => 'hinge'],
-        ['label' => 'Fasteners and fixings', 'q' => 'screw'],
-        ['label' => 'Edge banding and seals', 'q' => 'edge'],
-        ['label' => 'Cutting and drilling', 'q' => 'drill'],
-        ['label' => 'View all categories', 'q' => null],
-    ];
-@endphp
+@use('App\Support\HomepageContent')
+@php($c = HomepageContent::get()['footer'])
 <footer class="bg-brand-900 text-white">
     <div class="container-site grid gap-10 pb-[40px] pt-[56px] sm:grid-cols-2 lg:grid-cols-[589px_301px_375px_minmax(0,1fr)] lg:gap-0 lg:pt-[78px]">
         <div>
-            <a href="{{ route('home') }}" aria-label="babji home" class="inline-block"><x-site.logo :light="true" class="h-[120px] w-[166px]" /></a>
-            <p class="mt-[20px] max-w-[409px] text-[17px] font-light leading-[normal] lg:text-[20px]">Furniture fittings and woodworking hardware for trade buyers in the UAE and export markets.</p>
+            <a href="{{ url('/') }}" aria-label="babji home" class="block w-fit">
+                {{-- The design fills the logo mask (Figma "image 34") with white. --}}
+                <span data-m="foot-logo" role="img" aria-label="babji" class="mask-icon block h-[120px] w-[166px] bg-white" style="-webkit-mask-image: url('{{ HomepageContent::url($c['logo']) }}'); mask-image: url('{{ HomepageContent::url($c['logo']) }}');"></span>
+            </a>
+            <p data-m="foot-blurb" class="mt-[20px] max-w-[409px] text-[17px] font-light leading-[normal] lg:text-[20px] lg:leading-[26px]">{{ $c['blurb'] }}</p>
         </div>
+        @foreach ($c['columns'] as $column)
+            <div>
+                <h3 class="text-[22px] font-medium leading-[normal] lg:text-[25px] lg:leading-[33px]"><span data-m="foot-col-{{ $loop->index }}" data-mt>{{ $column['title'] }}</span></h3>
+                <ul class="mt-[10px] text-[18px] font-light leading-[40px]">
+                    @foreach ($column['links'] as $link)
+                        <li><a @if ($loop->first) data-m="foot-col-{{ $loop->parent->index }}-link" @endif href="{{ url($link['url']) }}" class="hover:text-brand-50 hover:underline">{{ $link['label'] }}</a></li>
+                    @endforeach
+                </ul>
+            </div>
+        @endforeach
         <div>
-            <h3 class="text-[22px] font-medium leading-[normal] lg:text-[25px]">Company</h3>
-            <ul class="mt-[10px] text-[18px] font-light leading-[40px]">
-                <li><a href="{{ route('about') }}" class="hover:text-brand-50 hover:underline">About Babji</a></li>
-                <li><a href="{{ route('brands') }}" class="hover:text-brand-50 hover:underline">Brands</a></li>
-                <li><a href="{{ route('trade-accounts') }}" class="hover:text-brand-50 hover:underline">Trade Account</a></li>
-            </ul>
-        </div>
-        <div>
-            <h3 class="text-[22px] font-medium leading-[normal] lg:text-[25px]">Products</h3>
-            <ul class="mt-[10px] text-[18px] font-light leading-[40px]">
-                @foreach ($productLinks as $link)
-                    <li><a href="{{ $link['q'] ? route('products.index', ['q' => $link['q']]) : route('products.index') }}" class="hover:text-brand-50 hover:underline">{{ $link['label'] }}</a></li>
-                @endforeach
-            </ul>
-        </div>
-        <div>
-            <h3 class="text-[22px] font-medium leading-[normal] lg:text-[25px]">Contact</h3>
-            <address class="mt-[15px] max-w-[253px] text-[18px] font-light not-italic leading-[normal]">P.O.Box 27757, 18th Street, Ras al Khor Industrial Area 2, Al Aweer, Dubai, UAE.</address>
-            <p class="mt-[10px] text-[18px] font-light leading-[normal]"><a href="mailto:sales@babji.com" class="hover:underline">sales@babji.com</a></p>
-            <p class="mt-[10px] text-[18px] font-light leading-[normal]"><a href="tel:+97142733291" class="hover:underline">+971 4 2733291</a></p>
+            <h3 class="text-[22px] font-medium leading-[normal] lg:text-[25px] lg:leading-[33px]"><span data-m="foot-contact" data-mt>{{ $c['contact_title'] }}</span></h3>
+            <address data-m="foot-address" class="mt-[15px] max-w-[253px] text-[18px] font-light not-italic leading-[23px]">{{ $c['address'] }}</address>
+            <p class="mt-[10px] text-[18px] font-light leading-[23px]"><a data-m="foot-email" href="mailto:{{ $c['email'] }}" class="hover:underline">{{ $c['email'] }}</a></p>
+            <p class="mt-[10px] text-[18px] font-light leading-[23px]"><a data-m="foot-phone" href="tel:{{ preg_replace('/[^\d+]/', '', $c['phone']) }}" class="hover:underline">{{ $c['phone'] }}</a></p>
         </div>
     </div>
-    <img src="{{ asset('images/divider-green.svg') }}" alt="" class="block h-[1.5px] w-full">
-    <p class="px-5 py-[13px] text-center text-[15px] font-light leading-[normal] lg:text-[18px]">&copy; babji {{ date('Y') }} - All rights reserved Site by: Bohradevelopers</p>
+    <img data-m="foot-line" src="{{ asset('images/divider-green.svg') }}" alt="" class="block h-[1.5px] w-full">
+    <p class="px-5 py-[13px] text-center text-[15px] font-light leading-[normal] lg:text-[18px] lg:leading-[23px]"><span data-m="copyright" data-mt>{{ $c['copyright'] }}</span></p>
 </footer>

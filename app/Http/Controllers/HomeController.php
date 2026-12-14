@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Brand;
 use App\Models\Product;
+use App\Support\HomepageContent;
 
 class HomeController extends Controller
 {
@@ -39,13 +40,7 @@ class HomeController extends Controller
         // The design shows two rows of five brand tiles.
         $brands = Brand::orderBy('sort')->orderBy('name')->take(10)->get();
 
-        // PLACEHOLDER testimonials: names, roles and avatars come from the Figma mock-up.
-        // Replace them with real customer quotes before launch.
-        $testimonials = [
-            ['quote' => 'Babji keep the fittings we use every week in stock, and a quote request usually comes back the same day with clear trade pricing.', 'name' => 'Olivia Carter', 'role' => 'CEO', 'avatar' => 'images/avatars/olivia-carter.png'],
-            ['quote' => 'We source hinges, runners and handles for our fit-out jobs here, and the team helps us find the right SKU fast.', 'name' => 'Ethan Miller', 'role' => 'Product Designer', 'avatar' => 'images/avatars/ethan-miller.png'],
-            ['quote' => 'Reliable supply of holesaws and cutting discs for our sites. Bulk orders are packed well and ready for collection on time.', 'name' => 'Ahmed Ali', 'role' => 'Construction head', 'avatar' => 'images/avatars/ahmed-ali.png'],
-        ];
+        $testimonials = HomepageContent::get()['testimonials']['items'];
 
         return view('home', compact('featured', 'bestSellers', 'brands', 'testimonials'));
     }

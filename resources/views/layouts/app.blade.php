@@ -22,5 +22,23 @@
 
     {{-- Livewire's script also boots Alpine, which powers the mobile menu. --}}
     @livewireScripts
+    @if (app()->isLocal() && request()->has('measure'))
+        {{-- Local-only layout probe used for Figma comparison: writes element boxes into #measure. --}}
+        <style>html { scrollbar-width: none; }</style>
+        <script>
+            window.addEventListener('load', async () => {
+                await document.fonts.ready;
+                const out = {};
+                document.querySelectorAll('[data-m]').forEach((el) => {
+                    let r;
+                    if (el.hasAttribute('data-mt')) { const range = document.createRange(); range.selectNodeContents(el); r = range.getBoundingClientRect(); }
+                    else { r = el.getBoundingClientRect(); }
+                    out[el.dataset.m] = [+(r.left + scrollX).toFixed(1), +(r.top + scrollY).toFixed(1), +r.width.toFixed(1), +r.height.toFixed(1)];
+                });
+                out.__page = [document.documentElement.scrollWidth, document.documentElement.scrollHeight];
+                const pre = document.createElement('pre'); pre.id = 'measure'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre);
+            });
+        </script>
+    @endif
 </body>
 </html>
