@@ -12,7 +12,8 @@
             </div>
         @endif
     </a>
-    <h3 @if ($m) data-m="{{ $m }}-name" @endif class="mt-[14px] line-clamp-2 text-[16px] leading-[normal] text-ink sm:text-[20px] lg:mt-[20px] xl:text-[25px] xl:leading-[33px]">
+    {{-- Two lines as in Figma; longer names are clamped with an ellipsis. --}}
+    <h3 @if ($m) data-m="{{ $m }}-name" @endif title="{{ $product->display_name }}" class="mt-[14px] line-clamp-2 break-words text-[16px] leading-[normal] text-ink sm:text-[20px] lg:mt-[20px] xl:text-[25px] xl:leading-[33px]">
         <a href="{{ $link }}" class="hover:text-brand-600">{{ $product->display_name }}</a>
     </h3>
     <div class="mt-[6px] flex flex-wrap items-baseline gap-x-[20px] gap-y-1 lg:mt-[10px]">
@@ -21,10 +22,10 @@
         @else
             <span class="text-[16px] font-medium leading-[normal] text-muted xl:text-[20px] xl:leading-[26px]">Price on request</span>
         @endif
-        <span @if ($m) data-m="{{ $m }}-sku" data-mt @endif class="text-[14px] leading-[normal] text-ink xl:text-[20px] xl:leading-[26px]"><span class="font-light">SKU:</span> <span class="font-medium">{{ $product->sku }}</span></span>
+        <span @if ($m) data-m="{{ $m }}-sku" data-mt @endif title="SKU: {{ $product->sku }}" class="min-w-0 max-w-full truncate text-[14px] leading-[normal] text-ink xl:text-[20px] xl:leading-[26px]"><span class="font-light">SKU:</span> <span class="font-medium">{{ $product->sku }}</span></span>
     </div>
     <a @if ($m) data-m="{{ $m }}-btn" @endif href="{{ route('quote', ['sku' => $product->sku]) }}"
-        class="mt-[20px] flex h-[46px] w-full shrink-0 items-center justify-center rounded-[10px] text-[16px] font-medium leading-[normal] transition sm:text-[20px] lg:mt-[40px] lg:h-[60px] xl:text-[28px] {{ $primary ? 'bg-brand-600 text-white hover:bg-brand-700' : 'border-[1.5px] border-brand-600 text-ink hover:bg-brand-600 hover:text-white' }} xl:leading-[36px]">
+        class="mt-[20px] flex h-[46px] w-full shrink-0 items-center justify-center rounded-[10px] text-[16px] font-medium leading-[normal] transition duration-200 ease-out sm:text-[20px] lg:mt-[40px] lg:h-[60px] xl:text-[28px] border-[1.5px] border-muted bg-white text-ink hover:border-brand-600 hover:bg-brand-600 hover:text-white focus-visible:border-brand-600 focus-visible:bg-brand-600 focus-visible:text-white focus-visible:outline-none xl:leading-[36px]">
         Request a Quote
     </a>
 </article>
