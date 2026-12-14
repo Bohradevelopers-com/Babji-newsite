@@ -35,6 +35,39 @@ class HomepageContent
         Cache::forget(static::CACHE_KEY);
     }
 
+    /**
+     * Slides for the hero slider. Empty slides fall back to the single hero content,
+     * and blank slide fields fall back to the matching single-hero value.
+     */
+    public static function heroSlides(array $hero): array
+    {
+        $base = [
+            'image' => $hero['image'] ?? null,
+            'eyebrow' => '',
+            'title' => $hero['title'] ?? '',
+            'subtitle' => $hero['subtitle'] ?? '',
+            'button_text' => $hero['button_text'] ?? '',
+            'button_url' => $hero['button_url'] ?? '/',
+        ];
+        $slides = array_values(array_filter($hero['slides'] ?? [], 'is_array'));
+        if ($slides === []) {
+            return [$base];
+        }
+
+        return array_map(function (array $slide) use ($base) {
+            $out = [];
+            foreach ($base as $key => $default) {
+                $value = $slide[$key] ?? null;
+                if (is_array($value)) {
+                    $value = reset($value) ?: null;
+                }
+                $out[$key] = ($value === null || $value === '') && $key !== 'eyebrow' && $key !== 'subtitle' ? $default : ($value ?? $default);
+            }
+
+            return $out;
+        }, $slides);
+    }
+
     /** Defaults overlaid with the saved settings (each saved section replaces its default keys). */
     public static function build(): array
     {
@@ -162,6 +195,10 @@ class HomepageContent
                 'image' => 'images/hero.jpg',
                 'button_text' => 'Shop Now',
                 'button_url' => '/products?q=holesaw',
+                'slider_enabled' => false,
+                'slides' => [
+                    ['image' => 'images/hero.jpg', 'eyebrow' => '', 'title' => 'Holesaws Cutting & Grinding Wheels', 'subtitle' => 'All types of Holesaws, Cutting Saws & Grinding Wheels', 'button_text' => 'Shop Now', 'button_url' => '/products?q=holesaw'],
+                ],
             ],
             'features' => [
                 ['icon' => 'fa-solid fa-map-location-dot', 'title' => 'Dubai Base', 'caption' => 'Ras Al Khor Industrial Area', 'bold' => false],

@@ -18,6 +18,11 @@
     @endphp
 
     {{-- Hero --}}
+    @php
+        $sliderOn = (bool) ($c['hero']['slider_enabled'] ?? false);
+        $slides = $sliderOn ? HomepageContent::heroSlides($c['hero']) : [];
+    @endphp
+    @if (! $sliderOn)
     <section data-m="hero" class="relative isolate min-h-[460px] overflow-hidden bg-black lg:min-h-0 lg:aspect-[1920/800]">
         <img src="{{ HomepageContent::url($c['hero']['image']) }}" alt="" class="absolute inset-0 -z-20 h-full w-full object-cover lg:inset-auto lg:left-[-8.802%] lg:top-[-11.875%] lg:h-auto lg:w-[121.615%] lg:max-w-none">
         <div class="absolute inset-0 -z-10 bg-[linear-gradient(90.098deg,#000_17.975%,rgba(12,12,12,0)_80.874%)]"></div>
@@ -31,6 +36,73 @@
             </div>
         </div>
     </section>
+    @else
+    {{-- Hero slider (admin: Homepage > Hero & features > Enable slider). Same layout and size as the single hero. --}}
+    <section data-m="hero" data-hero-slider aria-roledescription="carousel" aria-label="Highlights"
+        class="relative isolate min-h-[460px] overflow-hidden bg-black lg:min-h-0 lg:aspect-[1920/800]"
+        x-data="{
+            active: 0,
+            count: {{ count($slides) }},
+            timer: null,
+            paused: false,
+            startX: null,
+            reduced: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+            go(i) { this.active = (i + this.count) % this.count; },
+            next() { this.go(this.active + 1); },
+            prev() { this.go(this.active - 1); },
+            play() { if (this.count < 2 || this.reduced || this.timer) return; this.timer = setInterval(() => { if (! this.paused && ! document.hidden) this.next(); }, 5000); },
+            stop() { clearInterval(this.timer); this.timer = null; },
+            touchStart(e) { this.startX = e.changedTouches[0].clientX; },
+            touchEnd(e) { if (this.startX === null) return; const dx = e.changedTouches[0].clientX - this.startX; this.startX = null; if (Math.abs(dx) > 40) dx < 0 ? this.next() : this.prev(); },
+        }"
+        x-init="play()"
+        x-on:mouseenter="paused = true" x-on:mouseleave="paused = false"
+        x-on:focusin="paused = true" x-on:focusout="paused = false"
+        x-on:touchstart.passive="touchStart($event)" x-on:touchend.passive="touchEnd($event)"
+        x-on:keydown.left.prevent="prev()" x-on:keydown.right.prevent="next()">
+        @foreach ($slides as $slide)
+            <div data-hero-slide="{{ $loop->index }}" role="group" aria-roledescription="slide" aria-label="{{ $loop->iteration }} of {{ count($slides) }}"
+                class="absolute inset-0 transition-opacity duration-700 ease-in-out motion-reduce:transition-none {{ $loop->first ? '' : 'opacity-0' }}"
+                x-bind:class="active === {{ $loop->index }} ? 'opacity-100' : 'opacity-0 pointer-events-none'"
+                x-bind:aria-hidden="active === {{ $loop->index }} ? 'false' : 'true'"
+                x-bind:inert="active !== {{ $loop->index }}">
+                <img src="{{ HomepageContent::url($slide['image']) }}" alt="" @if (! $loop->first) loading="lazy" @endif class="absolute inset-0 -z-20 h-full w-full object-cover lg:inset-auto lg:left-[-8.802%] lg:top-[-11.875%] lg:h-auto lg:w-[121.615%] lg:max-w-none">
+                <div class="absolute inset-0 -z-10 bg-[linear-gradient(90.098deg,#000_17.975%,rgba(12,12,12,0)_80.874%)]"></div>
+                <div class="absolute inset-0">
+                    <div class="container-site flex h-full items-end pb-[48px] lg:pb-[56px]">
+                        <div class="text-white">
+                            @if (trim((string) $slide['eyebrow']) !== '')
+                                <p class="mb-[12px] text-[16px] font-medium uppercase tracking-[0.08em] text-brand-500 lg:mb-[16px] lg:text-[20px]">{{ $slide['eyebrow'] }}</p>
+                            @endif
+                            <{{ $loop->first ? 'h1' : 'h2' }} @if ($loop->first) data-m="hero-title" @endif class="text-trim max-w-[403px] text-[32px] font-black leading-[normal] lg:text-[40px]">{{ $slide['title'] }}</{{ $loop->first ? 'h1' : 'h2' }}>
+                            <p @if ($loop->first) data-m="hero-sub" @endif class="text-trim mt-[24px] max-w-[409px] text-[18px] leading-[normal] lg:-ml-[2px] lg:mt-[29px] lg:text-[24px]">{{ $slide['subtitle'] }}</p>
+                            @if (trim((string) $slide['button_text']) !== '')
+                                <a @if ($loop->first) data-m="hero-btn" @endif href="{{ url($slide['button_url'] ?: '/') }}" class="mt-[36px] inline-flex h-[52px] w-[160px] items-center justify-center rounded-[10px] bg-white text-[22px] font-medium leading-[normal] text-[#030302] transition hover:bg-brand-50 lg:ml-px lg:mt-[47px] lg:h-[60px] lg:w-[182px] lg:text-[28px] lg:leading-[36px]">{{ $slide['button_text'] }}</a>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @endforeach
+
+        @if (count($slides) > 1)
+            <button type="button" x-on:click="prev()" aria-label="Previous slide" class="absolute left-[10px] top-1/2 z-10 grid size-[40px] -translate-y-1/2 place-items-center rounded-full bg-white/15 text-white backdrop-blur-sm transition hover:bg-white/30 focus-visible:outline-2 focus-visible:outline-white lg:left-[40px] lg:size-[52px]">
+                <i class="fa-solid fa-chevron-left text-[18px] lg:text-[22px]" aria-hidden="true"></i>
+            </button>
+            <button type="button" x-on:click="next()" aria-label="Next slide" class="absolute right-[10px] top-1/2 z-10 grid size-[40px] -translate-y-1/2 place-items-center rounded-full bg-white/15 text-white backdrop-blur-sm transition hover:bg-white/30 focus-visible:outline-2 focus-visible:outline-white lg:right-[40px] lg:size-[52px]">
+                <i class="fa-solid fa-chevron-right text-[18px] lg:text-[22px]" aria-hidden="true"></i>
+            </button>
+            <div class="absolute inset-x-0 bottom-[16px] z-10 flex justify-center gap-[10px] lg:bottom-[24px]" role="tablist" aria-label="Choose slide">
+                @foreach ($slides as $slide)
+                    <button type="button" x-on:click="go({{ $loop->index }})" aria-label="Go to slide {{ $loop->iteration }}"
+                        class="h-[10px] rounded-full bg-white/50 transition-all duration-300 hover:bg-white/80 {{ $loop->first ? 'w-[28px] bg-white' : 'w-[10px]' }}"
+                        x-bind:class="active === {{ $loop->index }} ? 'w-[28px] !bg-white' : 'w-[10px]'"
+                        x-bind:aria-current="active === {{ $loop->index }} ? 'true' : 'false'"></button>
+                @endforeach
+            </div>
+        @endif
+    </section>
+    @endif
 
     {{-- Feature cards --}}
     <section class="container-site pt-[48px] lg:pt-[79px]">

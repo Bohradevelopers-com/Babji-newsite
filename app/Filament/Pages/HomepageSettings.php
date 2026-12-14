@@ -89,13 +89,32 @@ class HomepageSettings extends Page
                         ]),
                         Tab::make('Hero & features')->schema([
                             Section::make('Hero')->columns(2)->schema([
-                                TextInput::make('hero.title')->label('Title')->required()->columnSpanFull(),
-                                Textarea::make('hero.subtitle')->label('Subtitle')->rows(2)->columnSpanFull(),
-                                static::image('hero.image', 'Background image', 'homepage'),
+                                Toggle::make('hero.slider_enabled')->label('Enable slider')->live()->columnSpanFull()
+                                    ->helperText('Off: the single hero below is shown. On: the slides below rotate on the homepage.'),
+                                TextInput::make('hero.title')->label('Title')->required()->columnSpanFull()
+                                    ->visible(fn (Get $get) => ! $get('hero.slider_enabled')),
+                                Textarea::make('hero.subtitle')->label('Subtitle')->rows(2)->columnSpanFull()
+                                    ->visible(fn (Get $get) => ! $get('hero.slider_enabled')),
+                                static::image('hero.image', 'Background image', 'homepage')
+                                    ->visible(fn (Get $get) => ! $get('hero.slider_enabled')),
                                 Grid::make(1)->schema([
                                     TextInput::make('hero.button_text')->label('Button text')->required(),
                                     TextInput::make('hero.button_url')->label('Button link')->required(),
-                                ]),
+                                ])->visible(fn (Get $get) => ! $get('hero.slider_enabled')),
+                                Repeater::make('hero.slides')->label('Slides')->columnSpanFull()->columns(2)
+                                    ->visible(fn (Get $get) => (bool) $get('hero.slider_enabled'))
+                                    ->reorderable()->collapsible()->cloneable()
+                                    ->minItems(1)
+                                    ->addActionLabel('Add slide')
+                                    ->itemLabel(fn (array $state) => $state['title'] ?? null)
+                                    ->schema([
+                                        static::image('image', 'Background image', 'hero')->columnSpanFull(),
+                                        TextInput::make('eyebrow')->label('Eyebrow (small label, optional)'),
+                                        TextInput::make('title')->label('Heading')->required(),
+                                        Textarea::make('subtitle')->label('Subtitle')->rows(2)->columnSpanFull(),
+                                        TextInput::make('button_text')->label('Button text'),
+                                        TextInput::make('button_url')->label('Button link'),
+                                    ]),
                             ]),
                             Section::make('Feature cards')->description('Four cards under the hero. Icons are Font Awesome icons, tinted green on the site.')->schema([
                                 static::fixedRepeater('features', 4)->columns(4)
