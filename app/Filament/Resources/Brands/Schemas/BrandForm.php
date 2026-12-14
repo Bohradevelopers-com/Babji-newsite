@@ -2,10 +2,14 @@
 
 namespace App\Filament\Resources\Brands\Schemas;
 
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Str;
 
 class BrandForm
 {
@@ -13,24 +17,48 @@ class BrandForm
     {
         return $schema
             ->components([
-                TextInput::make('name')
-                    ->required(),
-                TextInput::make('slug')
-                    ->required(),
-                TextInput::make('logo')
-                    ->default(null),
-                Textarea::make('description')
-                    ->default(null)
-                    ->columnSpanFull(),
-                Toggle::make('is_featured')
-                    ->required(),
-                TextInput::make('sort')
-                    ->required()
-                    ->numeric()
-                    ->default(0),
-                TextInput::make('legacy_id')
-                    ->numeric()
-                    ->default(null),
+                Section::make('Brand')->columns(2)->columnSpanFull()->schema([
+                    TextInput::make('name')
+                        ->required()
+                        ->maxLength(255)
+                        ->live(onBlur: true)
+                        ->afterStateUpdated(function (Set $set, ?string $state, string $operation) {
+                            if ($operation === 'create') {
+                                $set('slug', Str::slug($state ?? ''));
+                            }
+                        }),
+                    TextInput::make('slug')
+                        ->required()
+                        ->maxLength(255)
+                        ->unique(ignoreRecord: true),
+                    // Stored as a path relative to storage/app/public, e.g. "brands/partner_1633414363.jpg".
+                    FileUpload::make('logo')
+                        ->label('Brand image')
+                        ->image()
+                        ->disk('public')
+                        ->directory('brands')
+                        ->visibility('public')
+                        ->imageEditor()
+                        ->maxSize(2048)
+                        ->columnSpanFull(),
+                    Textarea::make('description')
+                        ->rows(3)
+                        ->columnSpanFull(),
+                    Toggle::make('is_featured')
+                        ->label('Featured (shown in the homepage brand strip)')
+                        ->default(false),
+                    TextInput::make('sort')
+                        ->label('Sort order')
+                        ->required()
+                        ->numeric()
+                        ->default(0),
+                    TextInput::make('legacy_id')
+                        ->label('Old site ID')
+                        ->numeric()
+                        ->disabled()
+                        ->dehydrated(false)
+                        ->visibleOn('edit'),
+                ]),
             ]);
     }
 }

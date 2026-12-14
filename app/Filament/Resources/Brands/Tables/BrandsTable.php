@@ -5,9 +5,10 @@ namespace App\Filament\Resources\Brands\Tables;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 
 class BrandsTable
@@ -15,31 +16,35 @@ class BrandsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->defaultSort('sort')
             ->columns([
+                ImageColumn::make('logo')
+                    ->label('Image')
+                    ->disk('public')
+                    ->imageHeight(36)
+                    ->checkFileExistence(false),
                 TextColumn::make('name')
-                    ->searchable(),
-                TextColumn::make('slug')
-                    ->searchable(),
-                TextColumn::make('logo')
-                    ->searchable(),
+                    ->searchable()
+                    ->sortable(),
+                TextColumn::make('products_count')
+                    ->label('Products')
+                    ->counts('products')
+                    ->sortable(),
                 ToggleColumn::make('is_featured')->label('Featured'),
                 TextColumn::make('sort')
                     ->numeric()
                     ->sortable(),
-                TextColumn::make('legacy_id')
-                    ->numeric()
-                    ->sortable(),
-                TextColumn::make('created_at')
-                    ->dateTime()
-                    ->sortable()
+                TextColumn::make('slug')
+                    ->searchable()
                     ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('updated_at')
-                    ->dateTime()
+                TextColumn::make('legacy_id')
+                    ->label('Old ID')
+                    ->numeric()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                //
+                TernaryFilter::make('is_featured')->label('Featured'),
             ])
             ->recordActions([
                 EditAction::make(),
