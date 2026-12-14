@@ -36,13 +36,15 @@ class HomeController extends Controller
             ->take(8)
             ->get();
 
-        $brands = Brand::orderBy('sort')->orderBy('name')->get();
+        // The design shows two rows of five brand tiles.
+        $brands = Brand::orderBy('sort')->orderBy('name')->take(10)->get();
 
-        // PLACEHOLDER testimonials: replace with real customer quotes before launch.
+        // PLACEHOLDER testimonials: names, roles and avatars come from the Figma mock-up.
+        // Replace them with real customer quotes before launch.
         $testimonials = [
-            ['quote' => 'Babji keep the fittings we use every week in stock, and a quote request usually comes back the same day with clear trade pricing.', 'name' => 'Ahmed R.', 'role' => 'Joinery workshop, Sharjah'],
-            ['quote' => 'We source hinges, runners and handles for our fit-out jobs here. The team knows the products and helps us find the right SKU fast.', 'name' => 'Priya N.', 'role' => 'Fit-out contractor, Dubai'],
-            ['quote' => 'Reliable supply of holesaws and cutting discs for our sites. Bulk orders are packed well and ready for collection on time.', 'name' => 'Omar K.', 'role' => 'Site engineer, Abu Dhabi'],
+            ['quote' => 'Babji keep the fittings we use every week in stock, and a quote request usually comes back the same day with clear trade pricing.', 'name' => 'Olivia Carter', 'role' => 'CEO', 'avatar' => 'images/avatars/olivia-carter.png'],
+            ['quote' => 'We source hinges, runners and handles for our fit-out jobs here, and the team helps us find the right SKU fast.', 'name' => 'Ethan Miller', 'role' => 'Product Designer', 'avatar' => 'images/avatars/ethan-miller.png'],
+            ['quote' => 'Reliable supply of holesaws and cutting discs for our sites. Bulk orders are packed well and ready for collection on time.', 'name' => 'Ahmed Ali', 'role' => 'Construction head', 'avatar' => 'images/avatars/ahmed-ali.png'],
         ];
 
         return view('home', compact('featured', 'bestSellers', 'brands', 'testimonials'));

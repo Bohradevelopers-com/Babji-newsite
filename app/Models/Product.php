@@ -42,6 +42,12 @@ class Product extends Model
         return $this->image ? asset('storage/'.$this->image) : null;
     }
 
+    /** Sentence-case name for the storefront (legacy names are stored in capitals). */
+    public function getDisplayNameAttribute(): string
+    {
+        return \Illuminate\Support\Str::ucfirst(\Illuminate\Support\Str::lower(trim(preg_replace('/\s+/', ' ', $this->name))));
+    }
+
     public function getHasSaleAttribute(): bool
     {
         return (float) $this->sale_price > 0 && (float) $this->sale_price < (float) $this->price;

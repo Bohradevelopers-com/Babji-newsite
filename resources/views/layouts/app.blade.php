@@ -6,11 +6,12 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@hasSection('title')@yield('title') | @endif Babji Trading LLC</title>
     <meta name="description" content="@yield('description', 'Babji Trading LLC: hardware, tools and furniture fittings supplier in Dubai, UAE. Trade pricing, warehousing and supply across the UAE.')">
+    <link rel="icon" href="{{ asset('images/logo.png') }}" type="image/png">
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
-<body class="min-h-screen bg-white font-sans text-gray-700 antialiased">
+<body class="min-h-screen bg-white font-sans text-ink antialiased">
     <x-site.header />
 
     <main>
