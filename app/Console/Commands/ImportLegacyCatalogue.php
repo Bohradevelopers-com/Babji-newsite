@@ -170,13 +170,9 @@ class ImportLegacyCatalogue extends Command
         foreach ($items as $p) {
             $sku = (string) $p['sku'];
 
+            // "price" is the current price; "old_price" is the optional strike-through price.
             $price = (float) $p['price'];
-            $salePrice = null;
-            if (isset($p['old_price']) && $p['old_price'] !== null && (float) $p['old_price'] > $price) {
-                // Live site: "Old Price" above "Current Price" means the item is on sale.
-                $salePrice = $price;
-                $price = (float) $p['old_price'];
-            }
+            $oldPrice = (isset($p['old_price']) && (float) $p['old_price'] > $price) ? (float) $p['old_price'] : null;
 
             $qty = (int) ($p['stock_qty'] ?? 0);
 
@@ -194,7 +190,14 @@ class ImportLegacyCatalogue extends Command
                 'short_description' => $p['short_description'] ?? null,
                 'description' => $p['description'] ?? null,
                 'price' => $price,
-                'sale_price' => $salePrice,
+                'old_price' => $oldPrice,
+                'price_segment_1' => ($p['segment_prices']['one'] ?? 0) > 0 ? $p['segment_prices']['one'] : null,
+                'price_segment_2' => ($p['segment_prices']['two'] ?? 0) > 0 ? $p['segment_prices']['two'] : null,
+                'price_segment_3' => ($p['segment_prices']['three'] ?? 0) > 0 ? $p['segment_prices']['three'] : null,
+                'meta_keywords' => $p['meta_keywords'] ?? null,
+                'is_new_arrival' => (bool) ($p['flags']['new_arrival'] ?? false),
+                'is_special_offer' => (bool) ($p['flags']['special_offer'] ?? false),
+                'is_stock_clearance' => (bool) ($p['flags']['stock_clearance'] ?? false),
                 'cost_price' => null,
                 'stock_qty' => $qty,
                 'manage_stock' => true,
@@ -210,6 +213,7 @@ class ImportLegacyCatalogue extends Command
 
             $product = Product::withTrashed()->where('sku', $sku)->first();
             if ($product) {
+                // Re-import must not wipe the legacy-admin fields that were filled in or edited since.
                 $product->update($attrs);
                 $this->bump('products updated');
             } else {
@@ -289,3 +293,4 @@ class ImportLegacyCatalogue extends Command
         $this->stats[$key] = ($this->stats[$key] ?? 0) + 1;
     }
 }
+
