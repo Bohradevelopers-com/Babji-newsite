@@ -9,6 +9,7 @@ use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 
@@ -51,8 +52,7 @@ class ProductsTable
                     ->sortable(),
                 IconColumn::make('is_active')
                     ->boolean(),
-                IconColumn::make('is_featured')
-                    ->boolean(),
+                ToggleColumn::make('is_featured')->label('Featured'),
                 TextColumn::make('seo_title')
                     ->searchable(),
                 TextColumn::make('seo_description')

@@ -7,6 +7,7 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
 
 class BrandsTable
@@ -21,8 +22,7 @@ class BrandsTable
                     ->searchable(),
                 TextColumn::make('logo')
                     ->searchable(),
-                IconColumn::make('is_featured')
-                    ->boolean(),
+                ToggleColumn::make('is_featured')->label('Featured'),
                 TextColumn::make('sort')
                     ->numeric()
                     ->sortable(),

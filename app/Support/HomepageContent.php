@@ -2,14 +2,65 @@
 
 namespace App\Support;
 
+use App\Models\SiteSetting;
+use App\Models\Testimonial;
+use Illuminate\Support\Facades\Cache;
+use Throwable;
+
 /**
- * All editable homepage copy and imagery. Defaults mirror the Figma frame "Babji" 1:2 exactly.
+ * All editable homepage copy and imagery. Values saved from the Filament "Homepage" page
+ * (site_settings rows, one per section) override the defaults, which mirror the Figma frame 1:2.
+ * Testimonial cards come from the testimonials table.
  */
 class HomepageContent
 {
+    public const CACHE_KEY = 'homepage_content';
+
+    /** Sections stored in site_settings, in admin order. */
+    public const SECTIONS = ['topbar', 'header', 'nav', 'hero', 'features', 'featured', 'brands', 'supply', 'bestseller', 'ordering', 'testimonials', 'newsletter', 'footer'];
+
     public static function get(): array
     {
-        return static::defaults();
+        try {
+            return Cache::rememberForever(static::CACHE_KEY, fn () => static::build());
+        } catch (Throwable $e) {
+            report($e);
+
+            return static::defaults();
+        }
+    }
+
+    public static function flush(): void
+    {
+        Cache::forget(static::CACHE_KEY);
+    }
+
+    /** Defaults overlaid with the saved settings (each saved section replaces its default keys). */
+    public static function build(): array
+    {
+        $content = static::defaults();
+
+        foreach (SiteSetting::whereIn('key', static::SECTIONS)->get() as $row) {
+            $value = $row->value;
+            if (! is_array($value)) {
+                continue;
+            }
+            $content[$row->key] = array_is_list($content[$row->key]) ? $value : array_replace($content[$row->key], $value);
+        }
+
+        $items = Testimonial::where('is_active', true)->orderBy('sort')->orderBy('id')->get();
+        if ($items->isNotEmpty() || SiteSetting::where('key', 'testimonials')->exists()) {
+            $content['testimonials']['items'] = $items->map(fn (Testimonial $t) => [
+                'name' => $t->name,
+                'role' => $t->role,
+                'avatar' => $t->avatar,
+                'quote' => $t->quote,
+                'stars' => $t->stars,
+                'highlight' => $t->highlight,
+            ])->all();
+        }
+
+        return $content;
     }
 
     /** Resolve an image path: bundled files live in public/images, uploads on the public disk. */

@@ -154,7 +154,11 @@
                 <figure data-m="testi-{{ $loop->index }}" class="relative min-h-[300px] rounded-[20px] bg-brand-50 px-[20px] pb-[100px] lg:h-[300px] lg:pb-0 {{ $t['highlight'] ? 'border-t-[3px] border-brand-600 pt-[37px]' : 'pt-[40px]' }}">
                     <blockquote data-m="testi-quote-{{ $loop->index }}" class="leading-[normal] {{ $t['highlight'] ? 'text-[19px] lg:text-[24px]' : 'text-[17px] font-light lg:text-[22px]' }} lg:leading-[29px]">{{ $t['quote'] }}</blockquote>
                     <figcaption class="absolute inset-x-[20px] bottom-[20px] flex items-start gap-[10px]">
-                        <img data-m="testi-avatar-{{ $loop->index }}" src="{{ HomepageContent::url($t['avatar']) }}" alt="" class="size-[60px] shrink-0 rounded-full object-cover">
+                        @if ($t['avatar'])
+                            <img data-m="testi-avatar-{{ $loop->index }}" src="{{ HomepageContent::url($t['avatar']) }}" alt="" class="size-[60px] shrink-0 rounded-full object-cover">
+                        @else
+                            <span class="grid size-[60px] shrink-0 place-items-center rounded-full bg-brand-600 text-[24px] font-medium text-white">{{ mb_substr($t['name'], 0, 1) }}</span>
+                        @endif
                         <div class="min-w-0 flex-1 pt-[6px]">
                             <p class="text-[18px] font-medium leading-[normal] lg:text-[20px] lg:leading-[26px]"><span data-m="testi-name-{{ $loop->index }}" data-mt>{{ $t['name'] }}</span></p>
                             <p class="-mt-px text-[15px] font-light leading-[normal] lg:text-[18px] lg:leading-[23px]">{{ $t['role'] }}</p>

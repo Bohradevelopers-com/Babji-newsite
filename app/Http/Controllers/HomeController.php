@@ -37,8 +37,8 @@ class HomeController extends Controller
             ->take(8)
             ->get();
 
-        // The design shows two rows of five brand tiles.
-        $brands = Brand::orderBy('sort')->orderBy('name')->take(10)->get();
+        // The design shows two rows of five brand tiles: brands flagged Featured in the admin, by sort.
+        $brands = Brand::where('is_featured', true)->orderBy('sort')->orderBy('name')->take(10)->get();
 
         $testimonials = HomepageContent::get()['testimonials']['items'];
 
