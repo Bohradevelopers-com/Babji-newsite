@@ -14,7 +14,7 @@
                 @foreach ($c['topbar']['social'] as $item)
                     <li>
                         <a href="{{ $item['url'] }}" @if ($item['url'] !== '#') target="_blank" rel="noopener" @endif aria-label="{{ $item['name'] }}" class="block transition hover:opacity-80">
-                            <img data-m="social-{{ $loop->index }}" src="{{ HomepageContent::url($item['icon']) }}" alt="" class="block h-[27px] w-auto">
+                            <span data-m="social-{{ $loop->index }}" class="fa-social"><i class="{{ HomepageContent::socialIconClass($item['icon'] ?? null, $item['name'] ?? null) }}" aria-hidden="true"></i></span>
                         </a>
                     </li>
                 @endforeach
@@ -24,8 +24,8 @@
 
     <div class="container-site flex items-center gap-3 py-3 lg:h-[150px] lg:gap-[20px] lg:pb-0 lg:pt-[10px]">
         <button type="button" class="-ml-2 grid h-10 w-10 place-items-center rounded-md text-ink hover:bg-gray-100 lg:hidden" x-on:click="open = !open" x-bind:aria-expanded="open" aria-label="Open menu">
-            <svg x-show="!open" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg>
-            <svg x-show="open" x-cloak class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" d="M6 18 18 6M6 6l12 12"/></svg>
+            <i x-show="!open" class="fa-solid fa-bars text-[26px]" aria-hidden="true"></i>
+            <span x-show="open" x-cloak class="grid h-7 w-7 place-items-center"><i class="fa-solid fa-xmark text-[26px]" aria-hidden="true"></i></span>
         </button>
 
         <a href="{{ url('/') }}" class="shrink-0" aria-label="babji home">
@@ -36,7 +36,7 @@
             <label for="site-search" class="sr-only">Search products</label>
             <div class="relative">
                 <button type="submit" class="absolute left-[14px] top-1/2 -translate-y-1/2 lg:left-[20px]" aria-label="Search">
-                    <span class="mask-icon block size-[24px] bg-muted lg:size-[30px]" style="-webkit-mask-image: url('{{ asset('images/icons/search-mask.png') }}'); mask-image: url('{{ asset('images/icons/search-mask.png') }}');"></span>
+                    <span class="block size-[24px] text-[22px] text-muted lg:size-[30px] lg:text-[28px]"><i class="fa-solid fa-magnifying-glass fa-fit" aria-hidden="true"></i></span>
                 </button>
                 <input data-m="search" id="site-search" name="q" type="search" value="{{ request()->routeIs('products.index') ? request('q') : '' }}" placeholder="{{ $c['header']['search_placeholder'] }}"
                     class="h-[48px] w-full rounded-[10px] border border-black/50 bg-black/5 pl-[50px] pr-4 text-[18px] font-extralight text-ink placeholder:text-muted focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/15 lg:h-[60px] lg:pl-[65px] lg:text-[24px] lg:leading-[31px]">
@@ -45,10 +45,10 @@
 
         <div class="ml-auto flex items-center gap-[14px] lg:gap-[20px]">
             <a href="{{ route('wishlist') }}" aria-label="Wishlist" class="transition hover:opacity-70">
-                <img data-m="heart" src="{{ asset('images/icons/heart.png') }}" alt="" class="size-[26px] lg:size-[30px]">
+                <span data-m="heart" class="block size-[26px] text-[25px] text-ink lg:size-[30px] lg:text-[29px]"><i class="fa-regular fa-heart fa-fit" aria-hidden="true"></i></span>
             </a>
             <a href="{{ route('cart') }}" aria-label="Cart" class="transition hover:opacity-70">
-                <img data-m="cart" src="{{ asset('images/icons/cart.png') }}" alt="" class="size-[26px] lg:size-[30px]">
+                <span data-m="cart" class="block size-[26px] text-[25px] text-ink lg:size-[30px] lg:text-[29px]"><i class="fa-solid fa-cart-shopping fa-fit" aria-hidden="true"></i></span>
             </a>
             <a data-m="quote-btn" href="{{ url($c['header']['quote_url']) }}" class="hidden h-[48px] items-center justify-center rounded-[10px] bg-brand-600 px-5 text-[18px] font-medium leading-[normal] text-white transition hover:bg-brand-700 sm:inline-flex lg:h-[60px] lg:w-[270px] lg:px-0 lg:text-[28px] lg:leading-[36px]">
                 <span data-m="quote-text" data-mt>{{ $c['header']['quote_text'] }}</span>
@@ -60,7 +60,7 @@
         <label for="site-search-mobile" class="sr-only">Search products</label>
         <div class="relative">
             <button type="submit" class="absolute left-[14px] top-1/2 -translate-y-1/2" aria-label="Search">
-                <span class="mask-icon block size-[22px] bg-muted" style="-webkit-mask-image: url('{{ asset('images/icons/search-mask.png') }}'); mask-image: url('{{ asset('images/icons/search-mask.png') }}');"></span>
+                <span class="block size-[22px] text-[20px] text-muted"><i class="fa-solid fa-magnifying-glass fa-fit" aria-hidden="true"></i></span>
             </button>
             <input id="site-search-mobile" name="q" type="search" value="{{ request()->routeIs('products.index') ? request('q') : '' }}" placeholder="{{ $c['header']['search_placeholder'] }}"
                 class="h-[48px] w-full rounded-[10px] border border-black/50 bg-black/5 pl-[48px] pr-4 text-[16px] font-extralight placeholder:text-muted focus:border-brand-600 focus:outline-none">

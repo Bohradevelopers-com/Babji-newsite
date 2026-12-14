@@ -7,7 +7,7 @@
             <img src="{{ $product->image_url }}" alt="{{ $product->display_name }}" loading="lazy" class="h-full w-full object-contain p-[10px]">
         @else
             <div class="flex h-full w-full flex-col items-center justify-center gap-2 bg-gray-50 text-gray-300">
-                <svg class="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.16-5.16a2.25 2.25 0 0 1 3.18 0l5.16 5.16m-1.5-1.5 1.41-1.41a2.25 2.25 0 0 1 3.18 0l2.91 2.91M3.75 21h16.5A1.5 1.5 0 0 0 21.75 19.5V4.5A1.5 1.5 0 0 0 20.25 3H3.75A1.5 1.5 0 0 0 2.25 4.5v15A1.5 1.5 0 0 0 3.75 21Z"/></svg>
+                <i class="fa-regular fa-image text-[44px]" aria-hidden="true"></i>
                 <span class="text-xs text-gray-400">Image coming soon</span>
             </div>
         @endif

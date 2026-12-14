@@ -76,6 +76,57 @@ class HomepageContent
         return str_starts_with($path, 'images/') ? asset($path) : asset('storage/'.$path);
     }
 
+    /**
+     * Sanitise an admin-entered Font Awesome class list (e.g. "fa-solid fa-truck").
+     * Returns the fallback when the value is empty, an old image path, or contains anything else.
+     */
+    public static function iconClass(?string $icon, string $fallback = ''): string
+    {
+        $icon = strtolower(trim(preg_replace('/\s+/', ' ', (string) $icon)));
+        if ($icon === '' || ! preg_match('/^[a-z0-9 -]+$/', $icon)) {
+            return $fallback;
+        }
+        $tokens = explode(' ', $icon);
+        $hasName = false;
+        foreach ($tokens as $token) {
+            if (! str_starts_with($token, 'fa-')) {
+                return $fallback;
+            }
+            if (! in_array($token, ['fa-solid', 'fa-regular', 'fa-brands', 'fa-classic'], true)) {
+                $hasName = true;
+            }
+        }
+
+        return $hasName ? $icon : $fallback;
+    }
+
+    /** Social icon class; old image paths (e.g. homepage/social/facebook.svg) are mapped by file or network name. */
+    public static function socialIconClass(?string $icon, ?string $name = null): string
+    {
+        $class = static::iconClass($icon);
+        if ($class !== '') {
+            return $class;
+        }
+        $map = [
+            'facebook' => 'fa-brands fa-facebook-f',
+            'instagram' => 'fa-brands fa-instagram',
+            'pinterest' => 'fa-brands fa-pinterest-p',
+            'youtube' => 'fa-brands fa-youtube',
+            'linkedin' => 'fa-brands fa-linkedin-in',
+            'twitter' => 'fa-brands fa-x-twitter',
+            'tiktok' => 'fa-brands fa-tiktok',
+            'whatsapp' => 'fa-brands fa-whatsapp',
+        ];
+        $haystack = strtolower($icon.' '.$name);
+        foreach ($map as $key => $fa) {
+            if (str_contains($haystack, $key)) {
+                return $fa;
+            }
+        }
+
+        return 'fa-solid fa-link';
+    }
+
     public static function defaults(): array
     {
         return [
@@ -83,11 +134,11 @@ class HomepageContent
                 'phone' => '+971 4 2733291',
                 'email' => 'sales@babji.com',
                 'social' => [
-                    ['name' => 'Facebook', 'icon' => 'images/social/facebook.svg', 'url' => 'https://www.facebook.com/BabjiLLC/'],
-                    ['name' => 'Instagram', 'icon' => 'images/social/instagram.svg', 'url' => 'https://www.instagram.com/babjitradingllc/'],
-                    ['name' => 'Pinterest', 'icon' => 'images/social/pinterest.svg', 'url' => '#'],
-                    ['name' => 'YouTube', 'icon' => 'images/social/youtube.svg', 'url' => 'https://www.youtube.com/@babjitradingllc/'],
-                    ['name' => 'LinkedIn', 'icon' => 'images/social/linkedin.svg', 'url' => 'https://www.linkedin.com/company/babji-trading-est-/'],
+                    ['name' => 'Facebook', 'icon' => 'fa-brands fa-facebook-f', 'url' => 'https://www.facebook.com/BabjiLLC/'],
+                    ['name' => 'Instagram', 'icon' => 'fa-brands fa-instagram', 'url' => 'https://www.instagram.com/babjitradingllc/'],
+                    ['name' => 'Pinterest', 'icon' => 'fa-brands fa-pinterest-p', 'url' => '#'],
+                    ['name' => 'YouTube', 'icon' => 'fa-brands fa-youtube', 'url' => 'https://www.youtube.com/@babjitradingllc/'],
+                    ['name' => 'LinkedIn', 'icon' => 'fa-brands fa-linkedin-in', 'url' => 'https://www.linkedin.com/company/babji-trading-est-/'],
                 ],
             ],
             'header' => [
@@ -113,10 +164,10 @@ class HomepageContent
                 'button_url' => '/products?q=holesaw',
             ],
             'features' => [
-                ['icon' => 'images/icons/feature-dubai-base.png', 'title' => 'Dubai Base', 'caption' => 'Ras Al Khor Industrial Area', 'bold' => false],
-                ['icon' => 'images/icons/feature-warehousing.png', 'title' => 'Trade Warehousing', 'caption' => 'Import and storage', 'bold' => true],
-                ['icon' => 'images/icons/feature-uae-supply.png', 'title' => 'UAE Supply', 'caption' => 'Local distribution', 'bold' => true],
-                ['icon' => 'images/icons/feature-export.png', 'title' => 'Export Supply', 'caption' => 'Worldwide buyers', 'bold' => true],
+                ['icon' => 'fa-solid fa-map-location-dot', 'title' => 'Dubai Base', 'caption' => 'Ras Al Khor Industrial Area', 'bold' => false],
+                ['icon' => 'fa-solid fa-warehouse', 'title' => 'Trade Warehousing', 'caption' => 'Import and storage', 'bold' => true],
+                ['icon' => 'fa-solid fa-truck', 'title' => 'UAE Supply', 'caption' => 'Local distribution', 'bold' => true],
+                ['icon' => 'fa-solid fa-earth-americas', 'title' => 'Export Supply', 'caption' => 'Worldwide buyers', 'bold' => true],
             ],
             'featured' => [
                 'eyebrow' => 'Selected products',
@@ -132,7 +183,7 @@ class HomepageContent
                 'heading' => 'A dependable supply partner for your workshop',
                 'text' => 'From sourcing and storage to local distribution and export, Babji supplies hardware for professional buyers.',
                 'image' => 'images/shopfront.jpg',
-                'tiles' => array_fill(0, 4, ['icon' => 'images/icons/feature-dubai-base.png', 'title' => 'Import and warehousing', 'caption' => 'A broad hardware catalogue supported from Dubai.']),
+                'tiles' => array_fill(0, 4, ['icon' => 'fa-solid fa-map-location-dot', 'title' => 'Import and warehousing', 'caption' => 'A broad hardware catalogue supported from Dubai.']),
             ],
             'bestseller' => [
                 'eyebrow' => 'Selected products',

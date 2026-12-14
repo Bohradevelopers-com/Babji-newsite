@@ -13,7 +13,8 @@
             ['x' => 61.184, 'y' => 80.97, 'below' => true, 'w' => 252],
             ['x' => 83.553, 'y' => 92.6, 'below' => false, 'w' => 159],
         ];
-        $mask = fn ($path) => "-webkit-mask-image: url('".HomepageContent::url($path)."'); mask-image: url('".HomepageContent::url($path)."');";
+        // Fallbacks when a Font Awesome class is missing or still an old image path.
+        $featureFallbacks = ['fa-solid fa-map-location-dot', 'fa-solid fa-warehouse', 'fa-solid fa-truck', 'fa-solid fa-earth-americas'];
     @endphp
 
     {{-- Hero --}}
@@ -37,7 +38,7 @@
             @foreach ($c['features'] as $feature)
                 <div data-m="feat-{{ $loop->index }}" class="flex flex-col items-center rounded-[10px] border border-muted bg-white px-3 pb-6 pt-[28px] text-center lg:h-[206px] lg:pb-0 lg:pt-[39px]">
                     <span data-m="feat-icon-{{ $loop->index }}" class="grid size-[60px] place-items-center rounded-[5px] bg-brand-50">
-                        <span class="mask-icon block size-[34px] bg-brand-600" style="{{ $mask($feature['icon']) }}"></span>
+                        <span class="block size-[34px] text-[30px] text-brand-600"><x-fa-icon :icon="$feature['icon'] ?? null" :fallback="$featureFallbacks[$loop->index] ?? 'fa-solid fa-circle-check'" /></span>
                     </span>
                     <h3 class="mt-[10px] text-[18px] leading-[normal] lg:text-[25px] {{ ($feature['bold'] ?? true) ? 'font-bold' : 'font-medium' }} lg:leading-[33px]"><span data-m="feat-title-{{ $loop->index }}" data-mt>{{ $feature['title'] }}</span></h3>
                     <p class="text-[14px] font-light leading-[normal] lg:text-[18px] lg:leading-[23px]"><span data-m="feat-cap-{{ $loop->index }}" data-mt>{{ $feature['caption'] }}</span></p>
@@ -84,7 +85,7 @@
             <ul class="mt-[32px] grid max-w-[620px] gap-[20px] sm:grid-cols-2 lg:mt-[40px]">
                 @foreach ($c['supply']['tiles'] as $tile)
                     <li data-m="tile-{{ $loop->index }}" class="h-[120px] rounded-[10px] border-l-2 border-brand-600 bg-brand-50/50 pl-[8px] pt-[15px]">
-                        <span class="mask-icon block size-[34px] bg-brand-600" style="{{ $mask($tile['icon']) }}"></span>
+                        <span class="block size-[34px] text-[30px] text-brand-600"><x-fa-icon :icon="$tile['icon'] ?? null" fallback="fa-solid fa-map-location-dot" /></span>
                         <p class="mt-[10px] text-[20px] leading-[26px]"><span data-m="tile-title-{{ $loop->index }}" data-mt>{{ $tile['title'] }}</span></p>
                         <p class="mt-[5px] text-[12px] font-extralight leading-[16px]"><span data-m="tile-cap-{{ $loop->index }}" data-mt>{{ $tile['caption'] }}</span></p>
                     </li>
@@ -165,7 +166,7 @@
                         </div>
                         <div data-m="testi-stars-{{ $loop->index }}" class="mt-[30px] flex shrink-0 lg:mt-[24px]" aria-label="{{ $t['stars'] }} out of 5 stars">
                             @for ($i = 0; $i < (int) $t['stars']; $i++)
-                                <span class="block size-[18px] pl-[1.7px] pt-[1.3px] lg:size-[30px] lg:pl-[2.81px] lg:pt-[2.24px] {{ $i ? 'ml-[2px] lg:ml-[5px]' : '' }}"><img src="{{ asset('images/icons/star.svg') }}" alt="" class="w-[14.6px] lg:w-auto"></span>
+                                <span class="block size-[18px] pl-[1.7px] pt-[1.3px] lg:size-[30px] lg:pl-[2.81px] lg:pt-[2.24px] {{ $i ? 'ml-[2px] lg:ml-[5px]' : '' }}"><i class="fa-solid fa-star fa-fit text-[14.6px] text-[#fba500] lg:text-[24.4px]" aria-hidden="true"></i></span>
                             @endfor
                         </div>
                     </figcaption>

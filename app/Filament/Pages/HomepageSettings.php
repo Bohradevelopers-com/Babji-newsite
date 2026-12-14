@@ -10,6 +10,8 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Utilities\Get;
+use Illuminate\Support\HtmlString;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -67,7 +69,7 @@ class HomepageSettings extends Page
                                     ->schema([
                                         TextInput::make('name')->required(),
                                         TextInput::make('url')->label('URL')->required(),
-                                        static::image('icon', 'Icon (SVG/PNG)', 'homepage/social'),
+                                        static::icon('icon'),
                                     ]),
                             ]),
                             Section::make('Header')->columns(2)->schema([
@@ -95,11 +97,11 @@ class HomepageSettings extends Page
                                     TextInput::make('hero.button_url')->label('Button link')->required(),
                                 ]),
                             ]),
-                            Section::make('Feature cards')->description('Four cards under the hero. Icons are single-colour PNG/SVG shapes (tinted green on the site).')->schema([
+                            Section::make('Feature cards')->description('Four cards under the hero. Icons are Font Awesome icons, tinted green on the site.')->schema([
                                 static::fixedRepeater('features', 4)->columns(4)
                                     ->itemLabel(fn (array $state) => $state['title'] ?? null)
                                     ->schema([
-                                        static::image('icon', 'Icon', 'homepage/icons'),
+                                        static::icon('icon'),
                                         TextInput::make('title')->required(),
                                         TextInput::make('caption'),
                                         Toggle::make('bold')->label('Bold title')->inline(false),
@@ -120,7 +122,7 @@ class HomepageSettings extends Page
                                 static::fixedRepeater('supply.tiles', 4)->label('Tiles')->columnSpanFull()->columns(3)
                                     ->itemLabel(fn (array $state) => $state['title'] ?? null)
                                     ->schema([
-                                        static::image('icon', 'Icon', 'homepage/icons'),
+                                        static::icon('icon'),
                                         TextInput::make('title')->required(),
                                         Textarea::make('caption')->rows(2),
                                     ]),
@@ -236,6 +238,27 @@ class HomepageSettings extends Page
             ->maxSize(5120)
             ->imagePreviewHeight('100')
             ->required();
+    }
+
+    /** Font Awesome class name with a live preview of the icon. */
+    protected static function icon(string $name): TextInput
+    {
+        return TextInput::make($name)
+            ->label('Font Awesome icon')
+            ->placeholder('fa-solid fa-truck')
+            ->maxLength(80)
+            ->regex('/^\s*(fa-(solid|regular|brands)\s+)?fa-[a-z0-9-]+(\s+fa-[a-z0-9-]+)*\s*$/i')
+            ->validationMessages(['regex' => 'Enter a Font Awesome class, e.g. fa-solid fa-truck.'])
+            ->helperText(new HtmlString('Class from <a href="https://fontawesome.com/search?ic=free" target="_blank" rel="noopener" class="underline">fontawesome.com/search (free icons)</a>, e.g. <code>fa-solid fa-truck</code>. Leave empty for the default icon.'))
+            ->live(onBlur: true)
+            ->suffix(function (Get $get) use ($name) {
+                $class = HomepageContent::iconClass($get($name));
+                if ($class === '') {
+                    $class = 'fa-regular fa-circle-question';
+                }
+
+                return new HtmlString('<i class="'.e($class).'" style="font-size:20px;line-height:1" aria-hidden="true"></i>');
+            }, isInline: true);
     }
 
     protected static function fixedRepeater(string $name, int $count): Repeater

@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import '@fortawesome/fontawesome-free/css/all.min.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -33,6 +34,26 @@
     body {
         font-variation-settings: 'opsz' 14;
     }
+}
+
+/* Font Awesome icons: the <i> fills its fixed-size wrapper and centres the glyph. */
+.fa-fit {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    line-height: 1;
+}
+
+/* Social icons in the top bar: white glyph inside a thin white circle, as in the design. */
+.fa-social {
+    display: grid;
+    place-items: center;
+    width: 27px;
+    height: 27px;
+    border: 1px solid currentColor;
+    border-radius: 9999px;
+    font-size: 13px;
 }
 
 /* Single-colour icons from the design are PNG masks filled with a colour. */
