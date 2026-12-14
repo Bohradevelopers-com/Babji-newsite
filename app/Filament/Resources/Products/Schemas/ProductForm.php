@@ -131,54 +131,31 @@ class ProductForm
                         ->helperText('Several images allowed. Drag to reorder.'),
                 ]),
 
-                Section::make('Pricing & stock')->columns(3)->columnSpanFull()->schema([
-                    TextInput::make('price')
-                        ->label('Current price')
-                        ->required()
-                        ->numeric()
-                        ->minValue(0)
-                        ->default(null)
-                        ->prefix('AED'),
-                    TextInput::make('old_price')
-                        ->label('Previous price')
-                        ->numeric()
-                        ->minValue(0)
-                        ->default(null)
-                        ->prefix('AED')
-                        ->helperText('Optional. Shown struck through when higher than the current price.'),
-                    TextInput::make('unit')
-                        ->default(null)
-                        ->maxLength(50)
-                        ->helperText('For example NOS, PCS, SET.'),
-                    TextInput::make('price_segment_1')
-                        ->label('Segment 1 price')
-                        ->required()
-                        ->numeric()
-                        ->minValue(0)
-                        ->default(null)
-                        ->prefix('AED'),
-                    TextInput::make('price_segment_2')
-                        ->label('Segment 2 price')
-                        ->required()
-                        ->numeric()
-                        ->minValue(0)
-                        ->default(null)
-                        ->prefix('AED'),
-                    TextInput::make('price_segment_3')
-                        ->label('Segment 3 price')
-                        ->required()
-                        ->numeric()
-                        ->minValue(0)
-                        ->default(null)
-                        ->prefix('AED'),
-                    TextInput::make('stock_qty')
-                        ->label('Stock')
-                        ->required()
-                        ->integer()
-                        ->minValue(0)
-                        ->default(0)
-                        ->suffix('items'),
+                Section::make('Pricing & stock')->columnSpanFull()->schema([
+                    // Each price has its own "show" toggle. The input only appears (and is only
+                    // required) while its toggle is on. Hidden prices keep their stored value.
+                    \Filament\Schemas\Components\Grid::make(['default' => 1, 'md' => 2])->schema([
+                        self::priceRow('show_price', 'price', 'Current price', true, 'Switch off to show "Price on request" on the website.'),
+                        self::priceRow('show_old_price', 'old_price', 'Previous price', false, 'Shown struck through when higher than the current price.'),
+                        self::priceRow('show_price_segment_1', 'price_segment_1', 'Segment 1 price', true, 'Only for customers in segment 1 (not shown publicly).'),
+                        self::priceRow('show_price_segment_2', 'price_segment_2', 'Segment 2 price', true, 'Only for customers in segment 2 (not shown publicly).'),
+                        self::priceRow('show_price_segment_3', 'price_segment_3', 'Segment 3 price', true, 'Only for customers in segment 3 (not shown publicly).'),
+                    ]),
+                    \Filament\Schemas\Components\Grid::make(['default' => 1, 'md' => 2])->schema([
+                        TextInput::make('stock_qty')
+                            ->label('Stock')
+                            ->required()
+                            ->integer()
+                            ->minValue(0)
+                            ->default(0)
+                            ->suffix('items'),
+                        TextInput::make('unit')
+                            ->default(null)
+                            ->maxLength(50)
+                            ->helperText('For example NOS, PCS, SET.'),
+                    ]),
                 ]),
+
 
                 Section::make('Details')->columnSpanFull()->schema([
                     Repeater::make('specifications')
@@ -259,4 +236,33 @@ class ProductForm
 
         return Category::where('parent_id', $parentId)->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all();
     }
+
+    /**
+     * One price: a "show" toggle and, while it is on, the price input (required only then).
+     */
+    private static function priceRow(string $toggle, string $input, string $label, bool $defaultOn, string $hint): \Filament\Schemas\Components\Grid
+    {
+        return \Filament\Schemas\Components\Grid::make(['default' => 1, 'sm' => 12])
+            ->extraAttributes(['class' => 'items-start'])
+            ->schema([
+                Toggle::make($toggle)
+                    ->label('Show '.$label)
+                    ->inline(false)
+                    ->default($defaultOn)
+                    ->live()
+                    ->columnSpan(['default' => 1, 'sm' => 4]),
+                TextInput::make($input)
+                    ->label($label)
+                    ->prefix('AED')
+                    ->numeric()
+                    ->minValue(0)
+                    ->default(null)
+                    ->visible(fn (Get $get) => (bool) $get($toggle))
+                    ->required(fn (Get $get) => (bool) $get($toggle))
+                    ->helperText($hint)
+                    ->columnSpan(['default' => 1, 'sm' => 8]),
+            ]);
+    }
 }
+
+

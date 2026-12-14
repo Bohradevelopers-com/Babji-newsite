@@ -17,7 +17,7 @@
         <a href="{{ $link }}" class="hover:text-brand-600">{{ $product->display_name }}</a>
     </h3>
     <div class="mt-[6px] flex flex-wrap items-baseline gap-x-[20px] gap-y-1 lg:mt-[10px]">
-        @if ($product->current_price > 0)
+        @if ($product->shows_price)
             <span @if ($m) data-m="{{ $m }}-price" data-mt @endif class="text-[18px] font-medium leading-[normal] text-brand-600 xl:text-[25px] xl:leading-[33px]">{{ \App\Models\Product::formatAed($product->current_price) }}@if ($product->has_sale) <span class="ml-1 text-[0.7em] font-light text-muted line-through">{{ \App\Models\Product::formatAed((float) $product->old_price) }}</span>@endif</span>
         @else
             <span class="text-[16px] font-medium leading-[normal] text-muted xl:text-[20px] xl:leading-[26px]">Price on request</span>
@@ -29,4 +29,5 @@
         Request a Quote
     </a>
 </article>
+
 

@@ -60,8 +60,12 @@ class ProductsTable
                     ->toggleable(),
                 TextColumn::make('price')
                     ->label('Price')
-                    ->money('AED')
+                    ->formatStateUsing(fn ($state, Product $record) => $record->shows_price ? Product::formatAed((float) $state) : 'On request')
                     ->sortable(),
+                \Filament\Tables\Columns\IconColumn::make('show_price')
+                    ->label('Price shown')
+                    ->boolean()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('stock_qty')
                     ->label('Stock')
                     ->numeric()
@@ -103,6 +107,16 @@ class ProductsTable
                 TernaryFilter::make('is_new_arrival')->label('New stock arrival'),
                 TernaryFilter::make('is_special_offer')->label('Special offer'),
                 TernaryFilter::make('is_stock_clearance')->label('Stock clearance'),
+                TernaryFilter::make('show_price')
+                    ->label('Price hidden')
+                    ->placeholder('All')
+                    ->trueLabel('Price shown')
+                    ->falseLabel('Price hidden')
+                    ->queries(
+                        true: fn (Builder $query) => $query->where('show_price', true)->where('price', '>', 0),
+                        false: fn (Builder $query) => $query->where(fn (Builder $q) => $q->where('show_price', false)->orWhere('price', '<=', 0)->orWhereNull('price')),
+                        blank: fn (Builder $query) => $query,
+                    ),
                 TrashedFilter::make(),
             ])
             ->recordActions([
@@ -132,3 +146,5 @@ class ProductsTable
             ->successNotificationTitle('Products updated');
     }
 }
+
+

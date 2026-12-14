@@ -198,6 +198,11 @@ class ImportLegacyCatalogue extends Command
                 'is_new_arrival' => (bool) ($p['flags']['new_arrival'] ?? false),
                 'is_special_offer' => (bool) ($p['flags']['special_offer'] ?? false),
                 'is_stock_clearance' => (bool) ($p['flags']['stock_clearance'] ?? false),
+                'show_price' => $price > 0,
+                'show_old_price' => $oldPrice !== null,
+                'show_price_segment_1' => ($p['segment_prices']['one'] ?? 0) > 0,
+                'show_price_segment_2' => ($p['segment_prices']['two'] ?? 0) > 0,
+                'show_price_segment_3' => ($p['segment_prices']['three'] ?? 0) > 0,
                 'cost_price' => null,
                 'stock_qty' => $qty,
                 'manage_stock' => true,
@@ -293,4 +298,5 @@ class ImportLegacyCatalogue extends Command
         $this->stats[$key] = ($this->stats[$key] ?? 0) + 1;
     }
 }
+
 

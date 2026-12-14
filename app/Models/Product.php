@@ -18,6 +18,11 @@ class Product extends Model
         'price_segment_1' => 'decimal:2',
         'price_segment_2' => 'decimal:2',
         'price_segment_3' => 'decimal:2',
+        'show_price' => 'boolean',
+        'show_price_segment_1' => 'boolean',
+        'show_price_segment_2' => 'boolean',
+        'show_price_segment_3' => 'boolean',
+        'show_old_price' => 'boolean',
         'specifications' => 'array',
         'is_new_arrival' => 'boolean',
         'is_special_offer' => 'boolean',
@@ -96,10 +101,17 @@ class Product extends Model
         return \Illuminate\Support\Str::ucfirst(\Illuminate\Support\Str::lower(trim(preg_replace('/\s+/', ' ', $this->name))));
     }
 
-    /** True when an "old price" above the current price is set (shown struck through). */
+    /** True when the current price is switched on and has a value (public price on the storefront). */
+    public function getShowsPriceAttribute(): bool
+    {
+        return (bool) $this->show_price && (float) $this->price > 0;
+    }
+
+    /** True when the old price is shown struck through next to the current price. */
     public function getHasSaleAttribute(): bool
     {
-        return (float) $this->old_price > 0 && (float) $this->old_price > (float) $this->price;
+        return $this->shows_price && (bool) $this->show_old_price
+            && (float) $this->old_price > 0 && (float) $this->old_price > (float) $this->price;
     }
 
     /** The price a buyer pays now (the "current price" in the admin). */
@@ -109,20 +121,51 @@ class Product extends Model
     }
 
     /**
-     * Price for a customer segment: 1, 2 or 3 use their segment price,
+     * Price for a customer segment, respecting the per-price toggles:
+     * segments 1, 2 or 3 use their segment price when that segment's toggle is on and it has a value,
+     * otherwise the current price if its toggle is on, otherwise null ("Price on request").
      * null / 0 / anything else (the legacy "Default" segment) uses the current price.
      * Customer accounts do not exist yet; this is the hook for when they do.
      */
-    public function priceFor(?int $segment): float
+    public function priceFor(?int $segment): ?float
     {
-        $segmentPrice = match ($segment) {
-            1 => $this->price_segment_1,
-            2 => $this->price_segment_2,
-            3 => $this->price_segment_3,
-            default => null,
+        [$column, $toggle] = match ($segment) {
+            1 => ['price_segment_1', 'show_price_segment_1'],
+            2 => ['price_segment_2', 'show_price_segment_2'],
+            3 => ['price_segment_3', 'show_price_segment_3'],
+            default => [null, null],
         };
 
-        return (float) ($segmentPrice > 0 ? $segmentPrice : $this->price);
+        if ($column && $this->{$toggle} && (float) $this->{$column} > 0) {
+            return (float) $this->{$column};
+        }
+
+        return $this->shows_price ? (float) $this->price : null;
+    }
+
+    /**
+     * All prices with their visibility, for the admin/exports.
+     *
+     * @return array<string, array{label: string, value: ?float, shown: bool}>
+     */
+    public function visiblePrices(): array
+    {
+        $out = [];
+        foreach ([
+            'current' => ['Current price', 'price', 'show_price'],
+            'segment_1' => ['Segment 1 price', 'price_segment_1', 'show_price_segment_1'],
+            'segment_2' => ['Segment 2 price', 'price_segment_2', 'show_price_segment_2'],
+            'segment_3' => ['Segment 3 price', 'price_segment_3', 'show_price_segment_3'],
+            'old' => ['Previous price', 'old_price', 'show_old_price'],
+        ] as $key => [$label, $column, $toggle]) {
+            $out[$key] = [
+                'label' => $label,
+                'value' => $this->{$column} !== null ? (float) $this->{$column} : null,
+                'shown' => (bool) $this->{$toggle},
+            ];
+        }
+
+        return $out;
     }
 
     public static function formatAed(float $amount): string
@@ -130,5 +173,6 @@ class Product extends Model
         return 'AED '.number_format($amount, fmod($amount, 1.0) == 0.0 ? 0 : 2);
     }
 }
+
 
 
