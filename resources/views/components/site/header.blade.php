@@ -39,7 +39,7 @@
             <label for="site-search" class="sr-only">Search products</label>
             <div class="relative">
                 <button type="submit" class="absolute left-[14px] top-1/2 -translate-y-1/2 lg:left-[20px]" aria-label="Search">
-                    <span class="block size-[24px] text-[22px] text-muted lg:size-[30px] lg:text-[28px]"><i class="fa-solid fa-magnifying-glass fa-fit" aria-hidden="true"></i></span>
+                    <span class="block size-[24px] text-[22px] text-muted lg:size-[30px] lg:text-[28px]"><i class="fa-solid fa-magnifying-glass fa-fit icon-soft" aria-hidden="true"></i></span>
                 </button>
                 <input data-m="search" id="site-search" name="q" type="search" value="{{ request()->routeIs('products.index') ? request('q') : '' }}" placeholder="{{ $c['header']['search_placeholder'] }}"
                     class="h-[48px] w-full rounded-[10px] border border-black/50 bg-black/5 pl-[50px] pr-4 text-[18px] font-extralight text-ink placeholder:text-muted focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/15 lg:h-[60px] lg:pl-[65px] lg:text-[24px] lg:leading-[31px]">
@@ -51,7 +51,7 @@
                 <span data-m="heart" class="block size-[26px] text-[25px] text-ink lg:size-[30px] lg:text-[29px]"><i class="fa-regular fa-heart fa-fit" aria-hidden="true"></i></span>
             </a>
             <a href="{{ route('cart') }}" aria-label="Cart" class="transition hover:opacity-70">
-                <span data-m="cart" class="block size-[26px] text-[25px] text-ink lg:size-[30px] lg:text-[29px]"><i class="fa-solid fa-cart-shopping fa-fit" aria-hidden="true"></i></span>
+                <span data-m="cart" class="block size-[26px] text-[25px] text-ink lg:size-[30px] lg:text-[29px]"><i class="fa-solid fa-cart-shopping fa-fit icon-soft" aria-hidden="true"></i></span>
             </a>
             @if ($loginEnabled)
                 {{-- Secondary/outline button beside Request a Quote; green only on hover/focus. --}}
@@ -69,7 +69,7 @@
         <label for="site-search-mobile" class="sr-only">Search products</label>
         <div class="relative">
             <button type="submit" class="absolute left-[14px] top-1/2 -translate-y-1/2" aria-label="Search">
-                <span class="block size-[22px] text-[20px] text-muted"><i class="fa-solid fa-magnifying-glass fa-fit" aria-hidden="true"></i></span>
+                <span class="block size-[22px] text-[20px] text-muted"><i class="fa-solid fa-magnifying-glass fa-fit icon-soft" aria-hidden="true"></i></span>
             </button>
             <input id="site-search-mobile" name="q" type="search" value="{{ request()->routeIs('products.index') ? request('q') : '' }}" placeholder="{{ $c['header']['search_placeholder'] }}"
                 class="h-[48px] w-full rounded-[10px] border border-black/50 bg-black/5 pl-[48px] pr-4 text-[16px] font-extralight placeholder:text-muted focus:border-brand-600 focus:outline-none">

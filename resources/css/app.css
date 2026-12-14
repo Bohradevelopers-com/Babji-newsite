@@ -37,6 +37,16 @@
 }
 
 /* Font Awesome icons: the <i> fills its fixed-size wrapper and centres the glyph. */
+/*
+ * Line-icon look: the design uses thin outline icons. Solid Font Awesome glyphs are filled,
+ * so they are drawn a little smaller and in a lighter green to bring their visual weight closer.
+ */
+.icon-soft .fa-solid,
+.fa-solid.icon-soft {
+    font-size: 0.76em;
+    opacity: 0.62;
+}
+
 .fa-fit {
     display: grid;
     place-items: center;
@@ -70,4 +80,17 @@
 
 [x-cloak] {
     display: none !important;
+}
+/*
+ * Narrower desktops/laptops (1024-1919px): lay the page out at the 1920px design width and
+ * scale it down proportionally, so text, icons and spacing shrink together and nothing
+ * scrolls sideways. 1920px and wider is untouched (pixel-perfect vs Figma); below 1024px the
+ * mobile/tablet layout applies.
+ */
+@media (min-width: 1024px) and (max-width: 1919.98px) {
+    body {
+        zoom: calc(100vw / 1920px);
+        width: 1920px;
+        max-width: none;
+    }
 }

@@ -110,7 +110,7 @@
             @foreach ($c['features'] as $feature)
                 <div data-m="feat-{{ $loop->index }}" class="flex flex-col items-center rounded-[10px] border border-muted bg-white px-3 pb-6 pt-[28px] text-center lg:h-[206px] lg:pb-0 lg:pt-[39px]">
                     <span data-m="feat-icon-{{ $loop->index }}" class="grid size-[60px] place-items-center rounded-[5px] bg-brand-50">
-                        <span class="block size-[34px] text-[30px] text-brand-600"><x-fa-icon :icon="$feature['icon'] ?? null" :fallback="$featureFallbacks[$loop->index] ?? 'fa-solid fa-circle-check'" /></span>
+                        <span class="icon-soft block size-[34px] text-[30px] text-brand-600"><x-fa-icon :icon="$feature['icon'] ?? null" :fallback="$featureFallbacks[$loop->index] ?? 'fa-solid fa-circle-check'" /></span>
                     </span>
                     <h3 class="mt-[10px] text-[18px] leading-[normal] lg:text-[25px] {{ ($feature['bold'] ?? true) ? 'font-bold' : 'font-medium' }} lg:leading-[33px]"><span data-m="feat-title-{{ $loop->index }}" data-mt>{{ $feature['title'] }}</span></h3>
                     <p class="text-[14px] font-light leading-[normal] lg:text-[18px] lg:leading-[23px]"><span data-m="feat-cap-{{ $loop->index }}" data-mt>{{ $feature['caption'] }}</span></p>
@@ -157,7 +157,7 @@
             <ul class="mt-[32px] grid max-w-[620px] gap-[20px] sm:grid-cols-2 lg:mt-[40px]">
                 @foreach ($c['supply']['tiles'] as $tile)
                     <li data-m="tile-{{ $loop->index }}" class="h-[120px] rounded-[10px] border-l-2 border-brand-600 bg-brand-50/50 pl-[8px] pt-[15px]">
-                        <span class="block size-[34px] text-[30px] text-brand-600"><x-fa-icon :icon="$tile['icon'] ?? null" fallback="fa-solid fa-map-location-dot" /></span>
+                        <span class="icon-soft block size-[34px] text-[30px] text-brand-600"><x-fa-icon :icon="$tile['icon'] ?? null" fallback="fa-solid fa-map-location-dot" /></span>
                         <p class="mt-[10px] text-[20px] leading-[26px]"><span data-m="tile-title-{{ $loop->index }}" data-mt>{{ $tile['title'] }}</span></p>
                         <p class="mt-[5px] text-[12px] font-extralight leading-[16px]"><span data-m="tile-cap-{{ $loop->index }}" data-mt>{{ $tile['caption'] }}</span></p>
                     </li>
