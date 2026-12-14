@@ -8,6 +8,7 @@ use Filament\Actions\EditAction;
 use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Filters\TrashedFilter;
@@ -19,9 +20,17 @@ class ProductsTable
     {
         return $table
             ->columns([
-                TextColumn::make('brand_id')
-                    ->numeric()
-                    ->sortable(),
+                ImageColumn::make('image')
+                    ->label('Image')
+                    ->disk('public')
+                    ->square()
+                    ->imageSize(48)
+                    ->checkFileExistence(false),
+                TextColumn::make('brand.name')
+                    ->label('Brand')
+                    ->placeholder('—')
+                    ->sortable()
+                    ->toggleable(),
                 TextColumn::make('sku')
                     ->label('SKU')
                     ->searchable(),
