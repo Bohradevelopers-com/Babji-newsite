@@ -1,6 +1,9 @@
 @use('App\Support\HomepageContent')
 @php
     $c = HomepageContent::get();
+    $loginEnabled = (bool) ($c['header']['login_enabled'] ?? true);
+    $loginText = trim((string) ($c['header']['login_text'] ?? '')) ?: 'Login';
+    $loginUrl = trim((string) ($c['header']['login_url'] ?? '')) ?: '/login';
     $isActive = function (string $url): bool {
         $path = trim(parse_url($url, PHP_URL_PATH) ?? '/', '/');
         return $path === '' ? request()->is('/') : request()->is($path, $path.'/*');
@@ -50,6 +53,12 @@
             <a href="{{ route('cart') }}" aria-label="Cart" class="transition hover:opacity-70">
                 <span data-m="cart" class="block size-[26px] text-[25px] text-ink lg:size-[30px] lg:text-[29px]"><i class="fa-solid fa-cart-shopping fa-fit" aria-hidden="true"></i></span>
             </a>
+            @if ($loginEnabled)
+                {{-- Secondary/outline button beside Request a Quote; green only on hover/focus. --}}
+                <a data-m="login-btn" href="{{ url($loginUrl) }}" class="hidden h-[48px] items-center justify-center gap-[8px] rounded-[10px] border-[1.5px] border-muted bg-white px-5 text-[18px] font-medium leading-[normal] text-ink transition duration-200 ease-out hover:border-brand-600 hover:bg-brand-600 hover:text-white focus-visible:border-brand-600 focus-visible:bg-brand-600 focus-visible:text-white focus-visible:outline-none sm:inline-flex lg:h-[60px] lg:px-[26px] lg:text-[28px] lg:leading-[36px]">
+                    <i class="fa-regular fa-user text-[16px] lg:text-[22px]" aria-hidden="true"></i><span data-m="login-text" data-mt>{{ $loginText }}</span>
+                </a>
+            @endif
             <a data-m="quote-btn" href="{{ url($c['header']['quote_url']) }}" class="hidden h-[48px] items-center justify-center rounded-[10px] bg-brand-600 px-5 text-[18px] font-medium leading-[normal] text-white transition hover:bg-brand-700 sm:inline-flex lg:h-[60px] lg:w-[270px] lg:px-0 lg:text-[28px] lg:leading-[36px]">
                 <span data-m="quote-text" data-mt>{{ $c['header']['quote_text'] }}</span>
             </a>
@@ -88,9 +97,15 @@
                     <a href="{{ url($item['url']) }}" class="block rounded-md px-3 py-2.5 {{ $isActive($item['url']) ? 'bg-brand-50 text-brand-600' : 'text-ink hover:bg-gray-50' }}">{{ $item['label'] }}</a>
                 </li>
             @endforeach
+            @if ($loginEnabled)
+                <li class="pt-2 sm:hidden">
+                    <a href="{{ url($loginUrl) }}" class="flex h-12 items-center justify-center gap-2 rounded-[10px] border-[1.5px] border-muted bg-white font-medium text-ink transition duration-200 hover:border-brand-600 hover:bg-brand-600 hover:text-white"><i class="fa-regular fa-user" aria-hidden="true"></i>{{ $loginText }}</a>
+                </li>
+            @endif
             <li class="pt-2 sm:hidden">
                 <a href="{{ url($c['header']['quote_url']) }}" class="flex h-12 items-center justify-center rounded-[10px] bg-brand-600 font-medium text-white">{{ $c['header']['quote_text'] }}</a>
             </li>
+
         </ul>
     </div>
 </header>

@@ -179,6 +179,9 @@ class HomepageContent
                 'search_placeholder' => 'Search by product name or SKU',
                 'quote_text' => 'Request a Quote',
                 'quote_url' => '/quote',
+                'login_text' => 'Login',
+                'login_url' => '/login',
+                'login_enabled' => true,
             ],
             'nav' => [
                 ['label' => 'Home', 'url' => '/'],

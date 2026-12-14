@@ -10,6 +10,9 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/products', [ProductController::class, 'index'])->name('products.index');
 Route::post('/newsletter', [NewsletterController::class, 'store'])->name('newsletter.subscribe');
 
+// Storefront login placeholder (Filament's admin login is filament.admin.auth.login, so no clash).
+Route::get('/login', [PageController::class, 'comingSoon'])->name('login')->defaults('title', 'Login');
+
 // Placeholder pages until each section is built.
 $comingSoon = [
     'brands' => 'Brands',

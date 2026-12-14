@@ -77,6 +77,9 @@ class HomepageSettings extends Page
                                 TextInput::make('header.search_placeholder')->label('Search placeholder'),
                                 TextInput::make('header.quote_text')->label('Quote button text')->required(),
                                 TextInput::make('header.quote_url')->label('Quote button link')->required(),
+                                TextInput::make('header.login_text')->label('Login button text')->placeholder('Login'),
+                                TextInput::make('header.login_url')->label('Login button link')->placeholder('/login'),
+                                Toggle::make('header.login_enabled')->label('Show Login button')->inline(false),
                             ]),
                             Section::make('Navigation')->schema([
                                 Repeater::make('nav')->hiddenLabel()->columns(2)->reorderable()
