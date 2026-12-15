@@ -31,6 +31,7 @@ class BrandsTable
                     ->counts('products')
                     ->sortable(),
                 ToggleColumn::make('is_featured')->label('Featured'),
+                ToggleColumn::make('is_active')->label('Active'),
                 TextColumn::make('sort')
                     ->numeric()
                     ->sortable(),
@@ -45,6 +46,7 @@ class BrandsTable
             ])
             ->filters([
                 TernaryFilter::make('is_featured')->label('Featured'),
+                TernaryFilter::make('is_active')->label('Active'),
             ])
             ->recordActions([
                 EditAction::make(),
@@ -56,3 +58,4 @@ class BrandsTable
             ]);
     }
 }
+

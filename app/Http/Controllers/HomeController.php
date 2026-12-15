@@ -38,10 +38,11 @@ class HomeController extends Controller
             ->get();
 
         // The design shows two rows of five brand tiles: brands flagged Featured in the admin, by sort.
-        $brands = Brand::where('is_featured', true)->orderBy('sort')->orderBy('name')->take(10)->get();
+        $brands = Brand::active()->where('is_featured', true)->orderBy('sort')->orderBy('name')->take(10)->get();
 
         $testimonials = HomepageContent::get()['testimonials']['items'];
 
         return view('home', compact('featured', 'bestSellers', 'brands', 'testimonials'));
     }
 }
+

@@ -128,11 +128,45 @@ class ProductsTable
                     self::bulkSet('deactivate', 'Deactivate', 'is_active', false, Heroicon::OutlinedXCircle),
                     self::bulkSet('feature', 'Mark as featured', 'is_featured', true, Heroicon::OutlinedStar),
                     self::bulkSet('unfeature', 'Remove from featured', 'is_featured', false, Heroicon::OutlinedStar),
+                    self::bulkSetCategory(),
                     DeleteBulkAction::make(),
                     ForceDeleteBulkAction::make(),
                     RestoreBulkAction::make(),
                 ]),
             ]);
+    }
+
+    /** Put the selected products in one category chain (or clear their category). */
+    private static function bulkSetCategory(): BulkAction
+    {
+        return BulkAction::make('setCategory')
+            ->label('Set category')
+            ->icon(Heroicon::OutlinedFolder)
+            ->modalHeading('Set category for the selected products')
+            ->modalDescription('Replaces the current categories of the selected products. Leave everything empty to remove their category.')
+            ->schema([
+                \Filament\Forms\Components\Select::make('category_id')->label('Category')
+                    ->options(fn () => Category::topLevel()->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all())
+                    ->searchable()->live()
+                    ->afterStateUpdated(function (\Filament\Schemas\Components\Utilities\Set $set) {
+                        $set('subcategory_id', null);
+                        $set('child_category_id', null);
+                    }),
+                \Filament\Forms\Components\Select::make('subcategory_id')->label('Subcategory')
+                    ->options(fn (\Filament\Schemas\Components\Utilities\Get $get) => blank($get('category_id')) ? [] : Category::where('parent_id', $get('category_id'))->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all())
+                    ->searchable()->live()
+                    ->afterStateUpdated(fn (\Filament\Schemas\Components\Utilities\Set $set) => $set('child_category_id', null)),
+                \Filament\Forms\Components\Select::make('child_category_id')->label('Child category')
+                    ->options(fn (\Filament\Schemas\Components\Utilities\Get $get) => blank($get('subcategory_id')) ? [] : Category::where('parent_id', $get('subcategory_id'))->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all())
+                    ->searchable(),
+            ])
+            ->action(function (Collection $records, array $data) {
+                $ids = collect([$data['category_id'] ?? null, $data['subcategory_id'] ?? null, $data['child_category_id'] ?? null])
+                    ->filter()->map(fn ($id) => (int) $id)->values()->all();
+                $records->each(fn (Product $product) => $product->categories()->sync($ids));
+            })
+            ->deselectRecordsAfterCompletion()
+            ->successNotificationTitle('Categories updated');
     }
 
     private static function bulkSet(string $name, string $label, string $column, bool $value, Heroicon $icon): BulkAction
@@ -146,5 +180,6 @@ class ProductsTable
             ->successNotificationTitle('Products updated');
     }
 }
+
 
 

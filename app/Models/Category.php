@@ -18,6 +18,44 @@ class Category extends Model
     public function children() { return $this->hasMany(Category::class, 'parent_id')->orderBy('sort'); }
     public function products() { return $this->belongsToMany(Product::class); }
 
+    /** Categories visible on the storefront (active). */
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where('is_active', true);
+    }
+
+    /**
+     * Active categories flagged "Show in menu", as a nested tree (categories with their
+     * subcategories) for the header menu and the product filters. Memoised per request.
+     *
+     * @return \Illuminate\Support\Collection<int, Category>
+     */
+    public static function menuTree(bool $onlyInMenu = true): \Illuminate\Support\Collection
+    {
+        // Per-request memo (array store is fresh for every request / app instance).
+        return \Illuminate\Support\Facades\Cache::store('array')->rememberForever('category.menu.'.(int) $onlyInMenu, function () use ($onlyInMenu) {
+            $filter = fn ($q) => $onlyInMenu ? $q->where('is_active', true)->where('show_in_menu', true) : $q->where('is_active', true);
+            return static::query()->topLevel()
+                ->tap($filter)
+                ->with(['children' => fn ($q) => $q->tap($filter)->orderBy('sort')->orderBy('name')])
+                ->orderBy('sort')->orderBy('name')
+                ->get();
+        });
+    }
+
+    /** This category's id plus the ids of everything below it. */
+    public function selfAndDescendantIds(): array
+    {
+        $ids = [$this->id];
+        $frontier = [$this->id];
+        while ($frontier && count($ids) < 500) {
+            $frontier = static::whereIn('parent_id', $frontier)->pluck('id')->all();
+            $ids = array_merge($ids, $frontier);
+        }
+
+        return array_values(array_unique($ids));
+    }
+
     /** Top-level categories. */
     public function scopeTopLevel(Builder $query): Builder
     {
@@ -51,3 +89,5 @@ class Category extends Model
         return $level;
     }
 }
+
+

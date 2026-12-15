@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
  */
 class CategoryForm
 {
-    public static function configure(Schema $schema, int $level = 1): Schema
+    public static function configure(Schema $schema, int $level = 1, bool $withParent = true): Schema
     {
         $noun = match ($level) {
             2 => 'subcategory',
@@ -32,7 +32,7 @@ class CategoryForm
                     ->columns(2)
                     ->columnSpanFull()
                     ->schema([
-                        self::parentSelect($level),
+                        ...($withParent ? [self::parentSelect($level)] : []),
                         TextInput::make('name')
                             ->label(Str::ucfirst($noun).' name')
                             ->required()
@@ -101,3 +101,4 @@ class CategoryForm
             ->columnSpanFull();
     }
 }
+

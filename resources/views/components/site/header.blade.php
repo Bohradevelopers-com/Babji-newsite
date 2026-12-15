@@ -4,6 +4,9 @@
     $loginEnabled = (bool) ($c['header']['login_enabled'] ?? true);
     $loginText = trim((string) ($c['header']['login_text'] ?? '')) ?: 'Login';
     $loginUrl = trim((string) ($c['header']['login_url'] ?? '')) ?: '/login';
+    // Categories flagged "Show in menu" in the admin: shown as a dropdown under the Products link.
+    $menuCategories = \App\Models\Category::menuTree();
+    $isProductsLink = fn (string $url): bool => trim(parse_url($url, PHP_URL_PATH) ?? '', '/') === 'products';
     $isActive = function (string $url): bool {
         $path = trim(parse_url($url, PHP_URL_PATH) ?? '/', '/');
         return $path === '' ? request()->is('/') : request()->is($path, $path.'/*');
@@ -82,9 +85,25 @@
         <ul class="flex h-[69px] items-start justify-center pt-[19px] gap-x-[80px] text-[22px] leading-[29px]">
             @foreach ($c['nav'] as $item)
                 @php($active = $isActive($item['url']))
-                <li>
+                @php($hasMenu = $menuCategories->isNotEmpty() && $isProductsLink($item['url']))
+                <li @if ($hasMenu) class="group relative" @endif>
                     <a data-m="nav-{{ $loop->index }}" data-mt href="{{ url($item['url']) }}" @if ($active) aria-current="page" @endif
                         class="{{ $active ? 'text-brand-600' : 'text-ink hover:text-brand-600' }} transition">{{ $item['label'] }}</a>
+                    @if ($hasMenu)
+                        {{-- Hover/focus dropdown; takes no space until opened, so the header layout is unchanged. --}}
+                        <div class="invisible absolute left-1/2 top-full z-50 w-[340px] -translate-x-1/2 pt-[10px] opacity-0 transition duration-150 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+                            <ul class="max-h-[70vh] overflow-y-auto rounded-[10px] border border-muted bg-white py-2 text-[18px] leading-[normal] shadow-[3px_3px_20px_0px_#00000033]">
+                                @foreach ($menuCategories as $menuCategory)
+                                    <li>
+                                        <a href="{{ route('products.index', ['category' => $menuCategory->slug]) }}" class="block px-5 py-2 text-ink transition hover:bg-brand-50 hover:text-brand-600">{{ $menuCategory->name }}</a>
+                                        @foreach ($menuCategory->children as $menuSub)
+                                            <a href="{{ route('products.index', ['category' => $menuSub->slug]) }}" class="block py-1.5 pl-9 pr-5 text-[16px] font-light text-ink transition hover:bg-brand-50 hover:text-brand-600">{{ $menuSub->name }}</a>
+                                        @endforeach
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
                 </li>
             @endforeach
         </ul>
@@ -95,6 +114,18 @@
             @foreach ($c['nav'] as $item)
                 <li>
                     <a href="{{ url($item['url']) }}" class="block rounded-md px-3 py-2.5 {{ $isActive($item['url']) ? 'bg-brand-50 text-brand-600' : 'text-ink hover:bg-gray-50' }}">{{ $item['label'] }}</a>
+                    @if ($menuCategories->isNotEmpty() && $isProductsLink($item['url']))
+                        <ul class="mb-1 ml-4 border-l border-muted/40 pl-2 text-[16px]">
+                            @foreach ($menuCategories as $menuCategory)
+                                <li>
+                                    <a href="{{ route('products.index', ['category' => $menuCategory->slug]) }}" class="block rounded-md px-3 py-2 text-ink hover:bg-gray-50">{{ $menuCategory->name }}</a>
+                                    @foreach ($menuCategory->children as $menuSub)
+                                        <a href="{{ route('products.index', ['category' => $menuSub->slug]) }}" class="block rounded-md py-1.5 pl-8 pr-3 text-[15px] font-light text-ink hover:bg-gray-50">{{ $menuSub->name }}</a>
+                                    @endforeach
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
                 </li>
             @endforeach
             @if ($loginEnabled)
@@ -109,3 +140,4 @@
         </ul>
     </div>
 </header>
+

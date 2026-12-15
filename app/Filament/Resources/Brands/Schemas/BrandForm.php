@@ -47,6 +47,9 @@ class BrandForm
                     Toggle::make('is_featured')
                         ->label('Featured (shown in the homepage brand strip)')
                         ->default(false),
+                    Toggle::make('is_active')
+                        ->label('Active (listed on the Brands page)')
+                        ->default(true),
                     TextInput::make('sort')
                         ->label('Sort order')
                         ->required()
@@ -62,3 +65,4 @@ class BrandForm
             ]);
     }
 }
+

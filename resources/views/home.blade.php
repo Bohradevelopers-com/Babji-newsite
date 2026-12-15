@@ -136,7 +136,7 @@
             <div class="mt-[40px] grid grid-cols-2 gap-4 sm:grid-cols-3 lg:mt-[62px] lg:grid-cols-5 lg:gap-[30px]">
                 @foreach ($brands as $brand)
                     {{-- The design gives the first tile a drop shadow. --}}
-                    <a data-m="brand-{{ $loop->index }}" href="{{ route('products.index', ['q' => $brand->name]) }}" title="{{ $brand->name }}"
+                    <a data-m="brand-{{ $loop->index }}" href="{{ route('products.index', ['brand' => $brand->slug]) }}" title="{{ $brand->name }}"
                         class="grid h-[96px] place-items-center rounded-[8px] bg-white px-4 transition lg:h-[120px] {{ $loop->first ? 'shadow-[3px_3px_20px_0px_#00000033]' : 'hover:shadow-[3px_3px_20px_0px_#00000033]' }}">
                         @if ($brand->logo)
                             <img src="{{ asset('storage/'.$brand->logo) }}" alt="{{ $brand->name }}" loading="lazy" class="h-[80px] w-full max-w-[188px] object-contain lg:h-[100px] lg:w-[188px]">
@@ -273,3 +273,4 @@
         <img data-m="news-line" src="{{ asset('images/divider-green.svg') }}" alt="" class="mt-[40px] block h-[1.5px] w-full">
     </section>
 @endsection
+

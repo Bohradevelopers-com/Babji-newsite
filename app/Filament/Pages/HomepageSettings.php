@@ -135,6 +135,24 @@ class HomepageSettings extends Page
                             static::headingSection('brands', 'Brands', 'Brand tiles show brands marked Featured in the Brands table, ordered by Sort (first 10).', false),
                             static::headingSection('bestseller', 'Best Seller'),
                         ]),
+                        Tab::make('Products & brands pages')->schema([
+                            Section::make('Products page (/products)')->description('Categories and brands in the filters come from the Categories and Brands tables (Show in menu / Active switches).')->columns(2)->schema([
+                                TextInput::make('catalogue.eyebrow')->label('Eyebrow'),
+                                TextInput::make('catalogue.heading')->label('Heading (used when no filter is applied)')->required(),
+                                TextInput::make('catalogue.categories_title')->label('Categories filter title')->required(),
+                                TextInput::make('catalogue.brands_title')->label('Brands filter title')->required(),
+                                TextInput::make('catalogue.filters_label')->label('Mobile "Filters" button')->required(),
+                                TextInput::make('catalogue.empty_title')->label('No results title')->required(),
+                                Textarea::make('catalogue.empty_text')->label('No results text')->rows(2)->columnSpanFull(),
+                            ]),
+                            Section::make('Brands page (/brands)')->description('The brands listed are the active ones in the Brands table (logo, name, sort order).')->columns(2)->schema([
+                                TextInput::make('brands_page.eyebrow')->label('Eyebrow'),
+                                TextInput::make('brands_page.heading')->label('Heading')->required(),
+                                TextInput::make('brands_page.button_text')->label('Card button text')->required(),
+                                TextInput::make('brands_page.subtitle')->label('Subtitle'),
+                                Textarea::make('brands_page.empty_text')->label('Text when there are no brands')->rows(2)->columnSpanFull(),
+                            ]),
+                        ]),
                         Tab::make('Supply')->schema([
                             Section::make('Supply section')->columns(2)->schema([
                                 TextInput::make('supply.eyebrow')->label('Eyebrow'),
@@ -303,3 +321,4 @@ class HomepageSettings extends Page
         ]));
     }
 }
+

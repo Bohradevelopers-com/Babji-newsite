@@ -17,7 +17,7 @@ class HomepageContent
     public const CACHE_KEY = 'homepage_content';
 
     /** Sections stored in site_settings, in admin order. */
-    public const SECTIONS = ['topbar', 'header', 'nav', 'hero', 'features', 'featured', 'brands', 'supply', 'bestseller', 'ordering', 'testimonials', 'newsletter', 'footer'];
+    public const SECTIONS = ['topbar', 'header', 'nav', 'hero', 'features', 'featured', 'brands', 'supply', 'bestseller', 'ordering', 'testimonials', 'newsletter', 'footer', 'catalogue', 'brands_page'];
 
     public static function get(): array
     {
@@ -282,6 +282,23 @@ class HomepageContent
                 'image' => 'images/shopfront.jpg',
                 'tiles' => array_fill(0, 4, ['icon' => 'fa-solid fa-map-location-dot', 'title' => 'Import and warehousing', 'caption' => 'A broad hardware catalogue supported from Dubai.']),
             ],
+            // Copy for the /products and /brands pages.
+            'catalogue' => [
+                'eyebrow' => 'Catalogue',
+                'heading' => 'All products',
+                'categories_title' => 'Categories',
+                'brands_title' => 'Brands',
+                'filters_label' => 'Filters',
+                'empty_title' => 'No products found',
+                'empty_text' => 'Try another name or SKU, pick a different category or brand, or ask us for a quote.',
+            ],
+            'brands_page' => [
+                'eyebrow' => 'Partner brands',
+                'heading' => 'Brands we supply',
+                'subtitle' => 'Choose a brand to see its products.',
+                'button_text' => 'View products',
+                'empty_text' => 'Brands will appear here soon.',
+            ],
             'bestseller' => [
                 'eyebrow' => 'Selected products',
                 'heading' => 'Best Seller',
@@ -339,3 +356,4 @@ class HomepageContent
         ];
     }
 }
+

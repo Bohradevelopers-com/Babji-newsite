@@ -44,7 +44,7 @@ class ProductForm
                         ->label('Category')
                         ->options(fn () => Category::topLevel()->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all())
                         ->searchable()
-                        ->required()
+                        ->placeholder('No category')
                         ->live()
                         ->afterStateUpdated(function (Set $set) {
                             $set('subcategory_id', null);
@@ -55,8 +55,7 @@ class ProductForm
                         ->label('Subcategory')
                         ->options(fn (Get $get) => self::childrenOf($get('category_id')))
                         ->searchable()
-                        ->placeholder(fn (Get $get) => self::childrenOf($get('category_id')) ? 'Select a subcategory' : 'None available')
-                        ->required(fn (Get $get) => self::childrenOf($get('category_id')) !== [])
+                        ->placeholder(fn (Get $get) => self::childrenOf($get('category_id')) ? 'No subcategory' : 'None available')
                         ->disabled(fn (Get $get) => blank($get('category_id')) || self::childrenOf($get('category_id')) === [])
                         ->live()
                         ->afterStateUpdated(fn (Set $set) => $set('child_category_id', null))
@@ -65,8 +64,7 @@ class ProductForm
                         ->label('Child category')
                         ->options(fn (Get $get) => self::childrenOf($get('subcategory_id')))
                         ->searchable()
-                        ->placeholder(fn (Get $get) => self::childrenOf($get('subcategory_id')) ? 'Select a child category' : 'None available')
-                        ->required(fn (Get $get) => self::childrenOf($get('subcategory_id')) !== [])
+                        ->placeholder(fn (Get $get) => self::childrenOf($get('subcategory_id')) ? 'No child category' : 'None available')
                         ->disabled(fn (Get $get) => blank($get('subcategory_id')) || self::childrenOf($get('subcategory_id')) === [])
                         ->dehydrated(false),
 
@@ -170,10 +168,10 @@ class ProductForm
                         ->rows(2)
                         ->maxLength(1000),
                     RichEditor::make('description')
-                        ->required(),
+                        ->required(fn (string $operation) => $operation === 'create'),
                     RichEditor::make('policy')
                         ->label('Buy / return policy')
-                        ->required(),
+                        ->required(fn (string $operation) => $operation === 'create'),
                 ]),
 
                 Section::make('Tags & mood')->columns(2)->columnSpanFull()->schema([
@@ -187,7 +185,8 @@ class ProductForm
                         ]),
                     Select::make('mood')
                         ->options(Product::MOODS)
-                        ->required()
+                        ->placeholder('No mood')
+                        ->required(fn (string $operation) => $operation === 'create')
                         ->native(false),
                 ]),
 
@@ -264,5 +263,6 @@ class ProductForm
             ]);
     }
 }
+
 
 
