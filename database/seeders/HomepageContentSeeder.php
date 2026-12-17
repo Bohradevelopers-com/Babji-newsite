@@ -44,7 +44,6 @@ class HomepageContentSeeder extends Seeder
                     'avatar' => $this->copyImages($t['avatar']),
                     'quote' => $t['quote'],
                     'stars' => $t['stars'],
-                    'highlight' => $t['highlight'],
                     'is_active' => true,
                     'sort' => $i + 1,
                 ]);

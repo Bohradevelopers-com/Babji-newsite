@@ -2,13 +2,24 @@
 
 namespace App\Models;
 
+use App\Concerns\DeletesReplacedMedia;
+use App\Support\SiteContent;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 class Product extends Model
 {
+    use DeletesReplacedMedia;
     use SoftDeletes;
+
+    /** @var list<string> */
+    protected array $mediaColumns = ['image'];
+
+    /** @var list<string> */
+    protected array $mediaArrayColumns = ['gallery'];
 
     protected $guarded = [];
 
@@ -33,6 +44,7 @@ class Product extends Model
         'manage_stock' => 'boolean',
         'is_active' => 'boolean',
         'is_featured' => 'boolean',
+        'cart_enabled' => 'boolean',
         'gallery' => 'array',
     ];
 
@@ -44,11 +56,30 @@ class Product extends Model
                 $product->stock_status = (int) $product->stock_qty > 0 ? 'in_stock' : 'out_of_stock';
             }
         });
+
+        static::saved(function (Product $product) {
+            if ($product->wasRecentlyCreated || $product->wasChanged('is_active')) {
+                Category::flushMenuCache();
+            }
+        });
+        static::deleted(fn () => Category::flushMenuCache());
+        static::restored(fn () => Category::flushMenuCache());
     }
 
-    public function brand() { return $this->belongsTo(Brand::class); }
-    public function categories() { return $this->belongsToMany(Category::class); }
-    public function tags() { return $this->belongsToMany(Tag::class); }
+    public function brand()
+    {
+        return $this->belongsTo(Brand::class);
+    }
+
+    public function categories()
+    {
+        return $this->belongsToMany(Category::class);
+    }
+
+    public function tags()
+    {
+        return $this->belongsToMany(Tag::class);
+    }
 
     /** Moods offered in the admin (value => label). */
     public const MOODS = ['sell' => 'Sell', 'new' => 'New', 'hot' => 'Hot'];
@@ -57,9 +88,9 @@ class Product extends Model
      * Category → subcategory → child category of the deepest category this product is in,
      * ordered top to bottom.
      *
-     * @return \Illuminate\Support\Collection<int, Category>
+     * @return Collection<int, Category>
      */
-    public function categoryChain(): \Illuminate\Support\Collection
+    public function categoryChain(): Collection
     {
         $node = $this->categories->sortByDesc('level')->first();
         $chain = collect();
@@ -98,7 +129,7 @@ class Product extends Model
     /** Sentence-case name for the storefront (legacy names are stored in capitals). */
     public function getDisplayNameAttribute(): string
     {
-        return \Illuminate\Support\Str::ucfirst(\Illuminate\Support\Str::lower(trim(preg_replace('/\s+/', ' ', $this->name))));
+        return Str::ucfirst(Str::lower(trim(preg_replace('/\s+/', ' ', $this->name))));
     }
 
     /** True when the current price is switched on and has a value (public price on the storefront). */
@@ -122,10 +153,9 @@ class Product extends Model
 
     /**
      * Price for a customer segment, respecting the per-price toggles:
-     * segments 1, 2 or 3 use their segment price when that segment's toggle is on and it has a value,
-     * otherwise the current price if its toggle is on, otherwise null ("Price on request").
-     * null / 0 / anything else (the legacy "Default" segment) uses the current price.
-     * Customer accounts do not exist yet; this is the hook for when they do.
+     * 1 = B2C, 2 = B2B, 3 = Wholesale (best/lowest trade price in imported data).
+     * Uses segment price when that toggle is on and valued; otherwise falls back
+     * to guest/current price when shown, else null ("Price on request").
      */
     public function priceFor(?int $segment): ?float
     {
@@ -144,6 +174,36 @@ class Product extends Model
     }
 
     /**
+     * Storefront price block for the current (or given) customer.
+     * Guests / no segment → public price + old_price. Logged-in segments → their segment price.
+     *
+     * @return array{show: bool, price: ?float, old_price: ?float, has_sale: bool}
+     */
+    public function storefrontDisplay(?Customer $customer = null): array
+    {
+        $customer ??= auth('customer')->user();
+        $segment = $customer?->segmentNumber();
+
+        if ($segment !== null) {
+            $price = $this->priceFor($segment);
+
+            return [
+                'show' => $price !== null,
+                'price' => $price,
+                'old_price' => null,
+                'has_sale' => false,
+            ];
+        }
+
+        return [
+            'show' => $this->shows_price,
+            'price' => $this->shows_price ? $this->current_price : null,
+            'old_price' => $this->has_sale ? (float) $this->old_price : null,
+            'has_sale' => $this->has_sale,
+        ];
+    }
+
+    /**
      * All prices with their visibility, for the admin/exports.
      *
      * @return array<string, array{label: string, value: ?float, shown: bool}>
@@ -152,10 +212,10 @@ class Product extends Model
     {
         $out = [];
         foreach ([
-            'current' => ['Current price', 'price', 'show_price'],
-            'segment_1' => ['Segment 1 price', 'price_segment_1', 'show_price_segment_1'],
-            'segment_2' => ['Segment 2 price', 'price_segment_2', 'show_price_segment_2'],
-            'segment_3' => ['Segment 3 price', 'price_segment_3', 'show_price_segment_3'],
+            'current' => ['Guest price', 'price', 'show_price'],
+            'segment_1' => ['B2C price', 'price_segment_1', 'show_price_segment_1'],
+            'segment_2' => ['B2B price', 'price_segment_2', 'show_price_segment_2'],
+            'segment_3' => ['Wholesale price', 'price_segment_3', 'show_price_segment_3'],
             'old' => ['Previous price', 'old_price', 'show_old_price'],
         ] as $key => [$label, $column, $toggle]) {
             $out[$key] = [
@@ -172,7 +232,30 @@ class Product extends Model
     {
         return 'AED '.number_format($amount, fmod($amount, 1.0) == 0.0 ? 0 : 2);
     }
+
+    /**
+     * True when site cart is on, this product allows cart, and a storefront price is shown.
+     */
+    public function isPurchasable(?Customer $customer = null): bool
+    {
+        if (! SiteContent::cartEnabled()) {
+            return false;
+        }
+
+        if (! $this->cart_enabled || ! $this->is_active) {
+            return false;
+        }
+
+        return (bool) ($this->storefrontDisplay($customer)['show'] ?? false);
+    }
+
+    /** Max qty allowed in cart when stock is managed; null means no hard cap from stock. */
+    public function maxCartQty(): ?int
+    {
+        if (! $this->manage_stock) {
+            return null;
+        }
+
+        return max(0, (int) $this->stock_qty);
+    }
 }
-
-
-

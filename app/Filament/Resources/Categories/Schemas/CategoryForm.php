@@ -3,11 +3,14 @@
 namespace App\Filament\Resources\Categories\Schemas;
 
 use App\Models\Category;
+use App\Support\RegistersMediaUploads;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
@@ -58,12 +61,15 @@ class CategoryForm
                         Toggle::make('is_active')
                             ->label('Active')
                             ->default(true),
-                        FileUpload::make('image')
-                            ->image()
-                            ->disk('public')
-                            ->directory('categories')
-                            ->visibility('public')
-                            ->columnSpanFull(),
+                        RegistersMediaUploads::watch(
+                            FileUpload::make('image')
+                                ->image()
+                                ->disk('public')
+                                ->directory('categories')
+                                ->visibility('public')
+                                ->columnSpanFull(),
+                            'categories'
+                        ),
                         Textarea::make('description')
                             ->rows(3)
                             ->columnSpanFull(),
@@ -79,11 +85,11 @@ class CategoryForm
             ]);
     }
 
-    private static function parentSelect(int $level): Select|\Filament\Schemas\Components\Component
+    private static function parentSelect(int $level): Select|Component
     {
         if ($level === 1) {
             // A top-level category has no parent.
-            return \Filament\Forms\Components\Hidden::make('parent_id')->default(null)->dehydrateStateUsing(fn () => null);
+            return Hidden::make('parent_id')->default(null)->dehydrateStateUsing(fn () => null);
         }
 
         return Select::make('parent_id')
@@ -101,4 +107,3 @@ class CategoryForm
             ->columnSpanFull();
     }
 }
-

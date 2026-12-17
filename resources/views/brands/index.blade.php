@@ -7,7 +7,7 @@
 
 @section('content')
     <section class="container-site pb-[56px] pt-[40px] lg:pb-[100px] lg:pt-[64px]">
-        <x-section-heading :eyebrow="$bc['eyebrow']" :title="$bc['heading']" :subtitle="$bc['subtitle'] ?: null" />
+        <x-section-heading :eyebrow="$bc['eyebrow']" :title="$bc['heading']" :subtitle="$bc['subtitle'] ?: null" heading-tag="h1" />
 
         @if ($brands->isEmpty())
             <p class="mt-[40px] text-center text-[16px] font-light text-ink lg:text-[18px]">{{ $bc['empty_text'] }}</p>

@@ -2,9 +2,10 @@
 
 namespace App\Filament\Resources\Brands\Schemas;
 
+use App\Support\RegistersMediaUploads;
 use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Set;
@@ -32,15 +33,18 @@ class BrandForm
                         ->maxLength(255)
                         ->unique(ignoreRecord: true),
                     // Stored as a path relative to storage/app/public, e.g. "brands/partner_1633414363.jpg".
-                    FileUpload::make('logo')
-                        ->label('Brand image')
-                        ->image()
-                        ->disk('public')
-                        ->directory('brands')
-                        ->visibility('public')
-                        ->imageEditor()
-                        ->maxSize(2048)
-                        ->columnSpanFull(),
+                    RegistersMediaUploads::watch(
+                        FileUpload::make('logo')
+                            ->label('Brand image')
+                            ->image()
+                            ->disk('public')
+                            ->directory('brands')
+                            ->visibility('public')
+                            ->imageEditor()
+                            ->maxSize(2048)
+                            ->columnSpanFull(),
+                        'brands'
+                    ),
                     Textarea::make('description')
                         ->rows(3)
                         ->columnSpanFull(),
@@ -65,4 +69,3 @@ class BrandForm
             ]);
     }
 }
-

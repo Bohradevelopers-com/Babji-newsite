@@ -5,13 +5,19 @@ namespace App\Filament\Resources\Products\Tables;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
+use App\Support\ProductBulkEditor;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreBulkAction;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
@@ -62,7 +68,7 @@ class ProductsTable
                     ->label('Price')
                     ->formatStateUsing(fn ($state, Product $record) => $record->shows_price ? Product::formatAed((float) $state) : 'On request')
                     ->sortable(),
-                \Filament\Tables\Columns\IconColumn::make('show_price')
+                IconColumn::make('show_price')
                     ->label('Price shown')
                     ->boolean()
                     ->toggleable(isToggledHiddenByDefault: true),
@@ -73,6 +79,9 @@ class ProductsTable
                 TextColumn::make('views')
                     ->numeric()
                     ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                ToggleColumn::make('cart_enabled')
+                    ->label('Add to Cart')
                     ->toggleable(),
                 ToggleColumn::make('is_featured')->label('Featured'),
                 ToggleColumn::make('is_active')->label('Active'),
@@ -104,6 +113,7 @@ class ProductsTable
                         ? $query->whereHas('categories', fn (Builder $q) => $q->where('categories.id', $data['value']))
                         : $query),
                 SelectFilter::make('mood')->options(Product::MOODS),
+                TernaryFilter::make('cart_enabled')->label('Allow cart'),
                 TernaryFilter::make('is_new_arrival')->label('New stock arrival'),
                 TernaryFilter::make('is_special_offer')->label('Special offer'),
                 TernaryFilter::make('is_stock_clearance')->label('Stock clearance'),
@@ -124,8 +134,11 @@ class ProductsTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    self::bulkEdit(),
                     self::bulkSet('activate', 'Activate', 'is_active', true, Heroicon::OutlinedCheckCircle),
                     self::bulkSet('deactivate', 'Deactivate', 'is_active', false, Heroicon::OutlinedXCircle),
+                    self::bulkSet('enableCart', 'Enable cart', 'cart_enabled', true, Heroicon::OutlinedShoppingCart),
+                    self::bulkSet('disableCart', 'Disable cart', 'cart_enabled', false, Heroicon::OutlinedShoppingCart),
                     self::bulkSet('feature', 'Mark as featured', 'is_featured', true, Heroicon::OutlinedStar),
                     self::bulkSet('unfeature', 'Remove from featured', 'is_featured', false, Heroicon::OutlinedStar),
                     self::bulkSetCategory(),
@@ -136,6 +149,40 @@ class ProductsTable
             ]);
     }
 
+    /**
+     * Modal bulk edit: only fields the admin fills are applied to the selection.
+     * Uses yes/no string keys — Filament Select can drop a literal "0" option value.
+     */
+    private static function bulkEdit(): BulkAction
+    {
+        $yesNo = ['yes' => 'Yes', 'no' => 'No'];
+
+        return BulkAction::make('bulkEdit')
+            ->label('Bulk edit')
+            ->icon(Heroicon::OutlinedPencilSquare)
+            ->modalHeading('Bulk edit selected products')
+            ->modalDescription('Only fields you change are updated. Leave a field empty to skip it.')
+            ->schema([
+                Select::make('is_active')->label('Active')->options($yesNo)->placeholder('Leave unchanged')->native(false),
+                Select::make('cart_enabled')->label('Allow Add to Cart')->options($yesNo)->placeholder('Leave unchanged')->native(false),
+                Select::make('is_featured')->label('Featured')->options($yesNo)->placeholder('Leave unchanged')->native(false),
+                Select::make('is_new_arrival')->label('New stock arrival')->options($yesNo)->placeholder('Leave unchanged')->native(false),
+                Select::make('is_special_offer')->label('Special offer')->options($yesNo)->placeholder('Leave unchanged')->native(false),
+                Select::make('is_stock_clearance')->label('Stock clearance')->options($yesNo)->placeholder('Leave unchanged')->native(false),
+                Select::make('show_price')->label('Show guest price')->options($yesNo)->placeholder('Leave unchanged')->native(false),
+                Select::make('mood')
+                    ->label('Mood')
+                    ->options(Product::MOODS)
+                    ->placeholder('Leave unchanged')
+                    ->native(false),
+            ])
+            ->action(function (Collection $records, array $data): void {
+                ProductBulkEditor::apply($records, $data);
+            })
+            ->deselectRecordsAfterCompletion()
+            ->successNotificationTitle('Products updated');
+    }
+
     /** Put the selected products in one category chain (or clear their category). */
     private static function bulkSetCategory(): BulkAction
     {
@@ -143,27 +190,37 @@ class ProductsTable
             ->label('Set category')
             ->icon(Heroicon::OutlinedFolder)
             ->modalHeading('Set category for the selected products')
-            ->modalDescription('Replaces the current categories of the selected products. Leave everything empty to remove their category.')
+            ->modalDescription('Replaces the current categories of the selected products. To remove categories, tick “Clear all categories” — leaving the selects empty without that tick does nothing.')
             ->schema([
-                \Filament\Forms\Components\Select::make('category_id')->label('Category')
+                Select::make('category_id')->label('Category')
                     ->options(fn () => Category::topLevel()->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all())
                     ->searchable()->live()
-                    ->afterStateUpdated(function (\Filament\Schemas\Components\Utilities\Set $set) {
+                    ->afterStateUpdated(function (Set $set) {
                         $set('subcategory_id', null);
                         $set('child_category_id', null);
                     }),
-                \Filament\Forms\Components\Select::make('subcategory_id')->label('Subcategory')
-                    ->options(fn (\Filament\Schemas\Components\Utilities\Get $get) => blank($get('category_id')) ? [] : Category::where('parent_id', $get('category_id'))->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all())
+                Select::make('subcategory_id')->label('Subcategory')
+                    ->options(fn (Get $get) => blank($get('category_id')) ? [] : Category::where('parent_id', $get('category_id'))->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all())
                     ->searchable()->live()
-                    ->afterStateUpdated(fn (\Filament\Schemas\Components\Utilities\Set $set) => $set('child_category_id', null)),
-                \Filament\Forms\Components\Select::make('child_category_id')->label('Child category')
-                    ->options(fn (\Filament\Schemas\Components\Utilities\Get $get) => blank($get('subcategory_id')) ? [] : Category::where('parent_id', $get('subcategory_id'))->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all())
+                    ->afterStateUpdated(fn (Set $set) => $set('child_category_id', null)),
+                Select::make('child_category_id')->label('Child category')
+                    ->options(fn (Get $get) => blank($get('subcategory_id')) ? [] : Category::where('parent_id', $get('subcategory_id'))->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all())
                     ->searchable(),
+                Toggle::make('clear_categories')
+                    ->label('Clear all categories from the selected products')
+                    ->helperText('Required if every category field above is left empty.')
+                    ->inline(false),
             ])
             ->action(function (Collection $records, array $data) {
                 $ids = collect([$data['category_id'] ?? null, $data['subcategory_id'] ?? null, $data['child_category_id'] ?? null])
                     ->filter()->map(fn ($id) => (int) $id)->values()->all();
+
+                if ($ids === [] && ! ($data['clear_categories'] ?? false)) {
+                    return;
+                }
+
                 $records->each(fn (Product $product) => $product->categories()->sync($ids));
+                Category::flushMenuCache();
             })
             ->deselectRecordsAfterCompletion()
             ->successNotificationTitle('Categories updated');
@@ -175,11 +232,14 @@ class ProductsTable
             ->label($label)
             ->icon($icon)
             ->requiresConfirmation()
-            ->action(fn (Collection $records) => $records->each->update([$column => $value]))
+            ->action(function (Collection $records) use ($column, $value): void {
+                $ids = $records->modelKeys();
+                if ($ids === []) {
+                    return;
+                }
+                Product::query()->whereIn('id', $ids)->update([$column => $value]);
+            })
             ->deselectRecordsAfterCompletion()
             ->successNotificationTitle('Products updated');
     }
 }
-
-
-

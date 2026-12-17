@@ -31,6 +31,26 @@ class SubcategoryResource extends Resource
         return false;
     }
 
+    public static function canAccess(): bool
+    {
+        return auth()->user()?->canViewCatalogue() ?? false;
+    }
+
+    public static function canCreate(): bool
+    {
+        return auth()->user()?->canManageCatalogue() ?? false;
+    }
+
+    public static function canEdit($record): bool
+    {
+        return auth()->user()?->canManageCatalogue() ?? false;
+    }
+
+    public static function canDelete($record): bool
+    {
+        return auth()->user()?->canManageCatalogue() ?? false;
+    }
+
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()->subcategories();

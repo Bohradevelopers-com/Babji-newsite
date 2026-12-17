@@ -35,39 +35,6 @@ class HomepageContent
         Cache::forget(static::CACHE_KEY);
     }
 
-    /**
-     * Slides for the hero slider. Empty slides fall back to the single hero content,
-     * and blank slide fields fall back to the matching single-hero value.
-     */
-    public static function heroSlides(array $hero): array
-    {
-        $base = [
-            'image' => $hero['image'] ?? null,
-            'eyebrow' => '',
-            'title' => $hero['title'] ?? '',
-            'subtitle' => $hero['subtitle'] ?? '',
-            'button_text' => $hero['button_text'] ?? '',
-            'button_url' => $hero['button_url'] ?? '/',
-        ];
-        $slides = array_values(array_filter($hero['slides'] ?? [], 'is_array'));
-        if ($slides === []) {
-            return [$base];
-        }
-
-        return array_map(function (array $slide) use ($base) {
-            $out = [];
-            foreach ($base as $key => $default) {
-                $value = $slide[$key] ?? null;
-                if (is_array($value)) {
-                    $value = reset($value) ?: null;
-                }
-                $out[$key] = ($value === null || $value === '') && $key !== 'eyebrow' && $key !== 'subtitle' ? $default : ($value ?? $default);
-            }
-
-            return $out;
-        }, $slides);
-    }
-
     /** Defaults overlaid with the saved settings (each saved section replaces its default keys). */
     public static function build(): array
     {
@@ -81,6 +48,10 @@ class HomepageContent
             $content[$row->key] = array_is_list($content[$row->key]) ? $value : array_replace($content[$row->key], $value);
         }
 
+        if (is_array($content['nav'] ?? null)) {
+            $content['nav'] = array_map([static::class, 'normalizeNavItem'], $content['nav']);
+        }
+
         $items = Testimonial::where('is_active', true)->orderBy('sort')->orderBy('id')->get();
         if ($items->isNotEmpty() || SiteSetting::where('key', 'testimonials')->exists()) {
             $content['testimonials']['items'] = $items->map(fn (Testimonial $t) => [
@@ -89,7 +60,6 @@ class HomepageContent
                 'avatar' => $t->avatar,
                 'quote' => $t->quote,
                 'stars' => $t->stars,
-                'highlight' => $t->highlight,
             ])->all();
         }
 
@@ -107,6 +77,54 @@ class HomepageContent
         }
 
         return str_starts_with($path, 'images/') ? asset($path) : asset('storage/'.$path);
+    }
+
+    /** Dedicated paths for well-known CMS pages; everything else uses /page/{slug}. */
+    public static function pagePath(string $slug): string
+    {
+        return match ($slug) {
+            'about' => '/about',
+            'contact' => '/contact',
+            'quote' => '/quote',
+            'trade-accounts' => '/trade-accounts',
+            'career' => '/career',
+            'terms' => '/terms',
+            'privacy' => '/privacy',
+            'return-policy' => '/return-policy',
+            default => '/page/'.$slug,
+        };
+    }
+
+    /** Ensure a nav item has a usable url (and type) before saving. */
+    public static function normalizeNavItem(array $item): array
+    {
+        $type = ($item['type'] ?? '') === 'page' ? 'page' : 'custom';
+        $item['type'] = $type;
+        $item['new_tab'] = (bool) ($item['new_tab'] ?? false);
+        if ($type === 'page') {
+            $slug = (string) ($item['page_slug'] ?? '');
+            $item['page_slug'] = $slug;
+            $item['url'] = $slug !== '' ? static::pagePath($slug) : ($item['url'] ?? '/');
+        } else {
+            $item['page_slug'] = null;
+            $item['url'] = (string) ($item['url'] ?? '/');
+        }
+        $item['label'] = (string) ($item['label'] ?? 'Link');
+
+        return $item;
+    }
+
+    public static function navHref(array $item): string
+    {
+        if (($item['type'] ?? '') === 'page' && filled($item['page_slug'] ?? null)) {
+            return static::pagePath((string) $item['page_slug']);
+        }
+        $url = (string) ($item['url'] ?? '/');
+        if (str_starts_with($url, 'http://') || str_starts_with($url, 'https://') || str_starts_with($url, 'mailto:') || str_starts_with($url, 'tel:') || str_starts_with($url, '#')) {
+            return $url;
+        }
+
+        return $url === '' ? '/' : (str_starts_with($url, '/') ? $url : '/'.$url);
     }
 
     /**
@@ -145,41 +163,41 @@ class HomepageContent
             return $classes;
         }
         $regular = [
-        'address-book', 'address-card', 'alarm-clock', 'angry', 'arrow-alt-circle-down', 'arrow-alt-circle-left', 'arrow-alt-circle-right', 'arrow-alt-circle-up',
-        'bar-chart', 'bell', 'bell-slash', 'bookmark', 'building', 'calendar', 'calendar-alt', 'calendar-check',
-        'calendar-days', 'calendar-minus', 'calendar-plus', 'calendar-times', 'calendar-xmark', 'camera', 'camera-alt', 'caret-square-down',
-        'caret-square-left', 'caret-square-right', 'caret-square-up', 'chart-bar', 'check-circle', 'check-square', 'chess-bishop', 'chess-king',
-        'chess-knight', 'chess-pawn', 'chess-queen', 'chess-rook', 'circle', 'circle-check', 'circle-dot', 'circle-down',
-        'circle-left', 'circle-pause', 'circle-play', 'circle-question', 'circle-right', 'circle-stop', 'circle-up', 'circle-user',
-        'circle-xmark', 'clipboard', 'clock', 'clock-four', 'clone', 'closed-captioning', 'cloud', 'comment',
-        'comment-alt', 'comment-dots', 'commenting', 'comments', 'compass', 'contact-book', 'contact-card', 'copy',
-        'copyright', 'credit-card', 'credit-card-alt', 'dizzy', 'dot-circle', 'drivers-license', 'edit', 'envelope',
-        'envelope-open', 'eye', 'eye-slash', 'face-angry', 'face-dizzy', 'face-flushed', 'face-frown', 'face-frown-open',
-        'face-grimace', 'face-grin', 'face-grin-beam', 'face-grin-beam-sweat', 'face-grin-hearts', 'face-grin-squint', 'face-grin-squint-tears', 'face-grin-stars',
-        'face-grin-tears', 'face-grin-tongue', 'face-grin-tongue-squint', 'face-grin-tongue-wink', 'face-grin-wide', 'face-grin-wink', 'face-kiss', 'face-kiss-beam',
-        'face-kiss-wink-heart', 'face-laugh', 'face-laugh-beam', 'face-laugh-squint', 'face-laugh-wink', 'face-meh', 'face-meh-blank', 'face-rolling-eyes',
-        'face-sad-cry', 'face-sad-tear', 'face-smile', 'face-smile-beam', 'face-smile-wink', 'face-surprise', 'face-tired', 'file',
-        'file-alt', 'file-archive', 'file-audio', 'file-clipboard', 'file-code', 'file-excel', 'file-image', 'file-lines',
-        'file-pdf', 'file-powerpoint', 'file-text', 'file-video', 'file-word', 'file-zipper', 'flag', 'floppy-disk',
-        'flushed', 'folder', 'folder-blank', 'folder-closed', 'folder-open', 'font-awesome', 'font-awesome-flag', 'font-awesome-logo-full',
-        'frown', 'frown-open', 'futbol', 'futbol-ball', 'gem', 'grimace', 'grin', 'grin-alt',
-        'grin-beam', 'grin-beam-sweat', 'grin-hearts', 'grin-squint', 'grin-squint-tears', 'grin-stars', 'grin-tears', 'grin-tongue',
-        'grin-tongue-squint', 'grin-tongue-wink', 'grin-wink', 'hand', 'hand-back-fist', 'hand-lizard', 'hand-paper', 'hand-peace',
-        'hand-point-down', 'hand-pointer', 'hand-point-left', 'hand-point-right', 'hand-point-up', 'hand-rock', 'hand-scissors', 'handshake',
-        'handshake-alt', 'handshake-simple', 'hand-spock', 'hard-drive', 'hdd', 'headphones', 'headphones-alt', 'headphones-simple',
-        'heart', 'home', 'home-alt', 'home-lg-alt', 'hospital', 'hospital-alt', 'hospital-wide', 'hourglass',
-        'hourglass-2', 'hourglass-empty', 'hourglass-half', 'house', 'id-badge', 'id-card', 'image', 'images',
-        'keyboard', 'kiss', 'kiss-beam', 'kiss-wink-heart', 'laugh', 'laugh-beam', 'laugh-squint', 'laugh-wink',
-        'lemon', 'life-ring', 'lightbulb', 'list-alt', 'map', 'meh', 'meh-blank', 'meh-rolling-eyes',
-        'message', 'minus-square', 'money-bill-1', 'money-bill-alt', 'moon', 'newspaper', 'note-sticky', 'object-group',
-        'object-ungroup', 'paper-plane', 'paste', 'pause-circle', 'pen-to-square', 'play-circle', 'plus-square', 'question-circle',
-        'rectangle-list', 'rectangle-times', 'rectangle-xmark', 'registered', 'sad-cry', 'sad-tear', 'save', 'share-from-square',
-        'share-square', 'smile', 'smile-beam', 'smile-wink', 'snowflake', 'soccer-ball', 'square', 'square-caret-down',
-        'square-caret-left', 'square-caret-right', 'square-caret-up', 'square-check', 'square-full', 'square-minus', 'square-plus', 'star',
-        'star-half', 'star-half-alt', 'star-half-stroke', 'sticky-note', 'stop-circle', 'sun', 'surprise', 'thumbs-down',
-        'thumbs-up', 'times-circle', 'times-rectangle', 'tired', 'trash-alt', 'trash-can', 'truck', 'user',
-        'user-alt', 'user-circle', 'user-large', 'vcard', 'window-close', 'window-maximize', 'window-minimize', 'window-restore',
-        'xmark-circle',
+            'address-book', 'address-card', 'alarm-clock', 'angry', 'arrow-alt-circle-down', 'arrow-alt-circle-left', 'arrow-alt-circle-right', 'arrow-alt-circle-up',
+            'bar-chart', 'bell', 'bell-slash', 'bookmark', 'building', 'calendar', 'calendar-alt', 'calendar-check',
+            'calendar-days', 'calendar-minus', 'calendar-plus', 'calendar-times', 'calendar-xmark', 'camera', 'camera-alt', 'caret-square-down',
+            'caret-square-left', 'caret-square-right', 'caret-square-up', 'chart-bar', 'check-circle', 'check-square', 'chess-bishop', 'chess-king',
+            'chess-knight', 'chess-pawn', 'chess-queen', 'chess-rook', 'circle', 'circle-check', 'circle-dot', 'circle-down',
+            'circle-left', 'circle-pause', 'circle-play', 'circle-question', 'circle-right', 'circle-stop', 'circle-up', 'circle-user',
+            'circle-xmark', 'clipboard', 'clock', 'clock-four', 'clone', 'closed-captioning', 'cloud', 'comment',
+            'comment-alt', 'comment-dots', 'commenting', 'comments', 'compass', 'contact-book', 'contact-card', 'copy',
+            'copyright', 'credit-card', 'credit-card-alt', 'dizzy', 'dot-circle', 'drivers-license', 'edit', 'envelope',
+            'envelope-open', 'eye', 'eye-slash', 'face-angry', 'face-dizzy', 'face-flushed', 'face-frown', 'face-frown-open',
+            'face-grimace', 'face-grin', 'face-grin-beam', 'face-grin-beam-sweat', 'face-grin-hearts', 'face-grin-squint', 'face-grin-squint-tears', 'face-grin-stars',
+            'face-grin-tears', 'face-grin-tongue', 'face-grin-tongue-squint', 'face-grin-tongue-wink', 'face-grin-wide', 'face-grin-wink', 'face-kiss', 'face-kiss-beam',
+            'face-kiss-wink-heart', 'face-laugh', 'face-laugh-beam', 'face-laugh-squint', 'face-laugh-wink', 'face-meh', 'face-meh-blank', 'face-rolling-eyes',
+            'face-sad-cry', 'face-sad-tear', 'face-smile', 'face-smile-beam', 'face-smile-wink', 'face-surprise', 'face-tired', 'file',
+            'file-alt', 'file-archive', 'file-audio', 'file-clipboard', 'file-code', 'file-excel', 'file-image', 'file-lines',
+            'file-pdf', 'file-powerpoint', 'file-text', 'file-video', 'file-word', 'file-zipper', 'flag', 'floppy-disk',
+            'flushed', 'folder', 'folder-blank', 'folder-closed', 'folder-open', 'font-awesome', 'font-awesome-flag', 'font-awesome-logo-full',
+            'frown', 'frown-open', 'futbol', 'futbol-ball', 'gem', 'grimace', 'grin', 'grin-alt',
+            'grin-beam', 'grin-beam-sweat', 'grin-hearts', 'grin-squint', 'grin-squint-tears', 'grin-stars', 'grin-tears', 'grin-tongue',
+            'grin-tongue-squint', 'grin-tongue-wink', 'grin-wink', 'hand', 'hand-back-fist', 'hand-lizard', 'hand-paper', 'hand-peace',
+            'hand-point-down', 'hand-pointer', 'hand-point-left', 'hand-point-right', 'hand-point-up', 'hand-rock', 'hand-scissors', 'handshake',
+            'handshake-alt', 'handshake-simple', 'hand-spock', 'hard-drive', 'hdd', 'headphones', 'headphones-alt', 'headphones-simple',
+            'heart', 'home', 'home-alt', 'home-lg-alt', 'hospital', 'hospital-alt', 'hospital-wide', 'hourglass',
+            'hourglass-2', 'hourglass-empty', 'hourglass-half', 'house', 'id-badge', 'id-card', 'image', 'images',
+            'keyboard', 'kiss', 'kiss-beam', 'kiss-wink-heart', 'laugh', 'laugh-beam', 'laugh-squint', 'laugh-wink',
+            'lemon', 'life-ring', 'lightbulb', 'list-alt', 'map', 'meh', 'meh-blank', 'meh-rolling-eyes',
+            'message', 'minus-square', 'money-bill-1', 'money-bill-alt', 'moon', 'newspaper', 'note-sticky', 'object-group',
+            'object-ungroup', 'paper-plane', 'paste', 'pause-circle', 'pen-to-square', 'play-circle', 'plus-square', 'question-circle',
+            'rectangle-list', 'rectangle-times', 'rectangle-xmark', 'registered', 'sad-cry', 'sad-tear', 'save', 'share-from-square',
+            'share-square', 'smile', 'smile-beam', 'smile-wink', 'snowflake', 'soccer-ball', 'square', 'square-caret-down',
+            'square-caret-left', 'square-caret-right', 'square-caret-up', 'square-check', 'square-full', 'square-minus', 'square-plus', 'star',
+            'star-half', 'star-half-alt', 'star-half-stroke', 'sticky-note', 'stop-circle', 'sun', 'surprise', 'thumbs-down',
+            'thumbs-up', 'times-circle', 'times-rectangle', 'tired', 'trash-alt', 'trash-can', 'truck', 'user',
+            'user-alt', 'user-circle', 'user-large', 'vcard', 'window-close', 'window-maximize', 'window-minimize', 'window-restore',
+            'xmark-circle',
         ];
         foreach ($tokens as $t) {
             if (str_starts_with($t, 'fa-') && in_array(substr($t, 3), $regular, true)) {
@@ -226,7 +244,6 @@ class HomepageContent
                 'social' => [
                     ['name' => 'Facebook', 'icon' => 'fa-brands fa-facebook-f', 'url' => 'https://www.facebook.com/BabjiLLC/'],
                     ['name' => 'Instagram', 'icon' => 'fa-brands fa-instagram', 'url' => 'https://www.instagram.com/babjitradingllc/'],
-                    ['name' => 'Pinterest', 'icon' => 'fa-brands fa-pinterest-p', 'url' => '#'],
                     ['name' => 'YouTube', 'icon' => 'fa-brands fa-youtube', 'url' => 'https://www.youtube.com/@babjitradingllc/'],
                     ['name' => 'LinkedIn', 'icon' => 'fa-brands fa-linkedin-in', 'url' => 'https://www.linkedin.com/company/babji-trading-est-/'],
                 ],
@@ -241,24 +258,21 @@ class HomepageContent
                 'login_enabled' => true,
             ],
             'nav' => [
-                ['label' => 'Home', 'url' => '/'],
-                ['label' => 'Products', 'url' => '/products'],
-                ['label' => 'Brands', 'url' => '/brands'],
-                ['label' => 'New Arrivals', 'url' => '/new-arrivals'],
-                ['label' => 'Offers', 'url' => '/offers'],
-                ['label' => 'About', 'url' => '/about'],
-                ['label' => 'Contact', 'url' => '/contact'],
+                ['label' => 'Home', 'type' => 'custom', 'url' => '/', 'new_tab' => false],
+                ['label' => 'About us', 'type' => 'page', 'page_slug' => 'about', 'url' => '/about', 'new_tab' => false],
+                ['label' => 'Catalogue', 'type' => 'custom', 'url' => '/catalogue', 'new_tab' => false],
+                ['label' => 'Our Products', 'type' => 'custom', 'url' => '/products', 'new_tab' => false],
+                ['label' => 'New Stock Arrivals', 'type' => 'custom', 'url' => '/new-arrivals', 'new_tab' => false],
+                ['label' => 'Special Offers', 'type' => 'custom', 'url' => '/offers', 'new_tab' => false],
+                ['label' => 'Stock Clearance', 'type' => 'custom', 'url' => '/stock-clearance', 'new_tab' => false],
+                ['label' => 'Contact us', 'type' => 'page', 'page_slug' => 'contact', 'url' => '/contact', 'new_tab' => false],
             ],
             'hero' => [
                 'title' => 'Holesaws Cutting & Grinding Wheels',
                 'subtitle' => 'All types of Holesaws, Cutting Saws & Grinding Wheels',
-                'image' => 'images/hero.jpg',
+                'image' => 'homepage/hero.jpg',
                 'button_text' => 'Shop Now',
                 'button_url' => '/products?q=holesaw',
-                'slider_enabled' => false,
-                'slides' => [
-                    ['image' => 'images/hero.jpg', 'eyebrow' => '', 'title' => 'Holesaws Cutting & Grinding Wheels', 'subtitle' => 'All types of Holesaws, Cutting Saws & Grinding Wheels', 'button_text' => 'Shop Now', 'button_url' => '/products?q=holesaw'],
-                ],
             ],
             'features' => [
                 ['icon' => 'fa-solid fa-map-location-dot', 'title' => 'Dubai Base', 'caption' => 'Ras Al Khor Industrial Area', 'bold' => false],
@@ -269,7 +283,7 @@ class HomepageContent
             'featured' => [
                 'eyebrow' => 'Selected products',
                 'heading' => 'Featured products',
-                'subtitle' => 'Product examples below are placeholders. Ask for current availability and trade pricing.',
+                'subtitle' => 'Popular stock lines for workshops and trade buyers. Ask for current availability and trade pricing.',
             ],
             'brands' => [
                 'eyebrow' => 'Partner brands',
@@ -280,7 +294,12 @@ class HomepageContent
                 'heading' => 'A dependable supply partner for your workshop',
                 'text' => 'From sourcing and storage to local distribution and export, Babji supplies hardware for professional buyers.',
                 'image' => 'images/shopfront.jpg',
-                'tiles' => array_fill(0, 4, ['icon' => 'fa-solid fa-map-location-dot', 'title' => 'Import and warehousing', 'caption' => 'A broad hardware catalogue supported from Dubai.']),
+                'tiles' => [
+                    ['icon' => 'fa-solid fa-ship', 'title' => 'Import sourcing', 'caption' => 'Hardware and fittings sourced for UAE trade buyers.'],
+                    ['icon' => 'fa-solid fa-warehouse', 'title' => 'Warehousing', 'caption' => 'Stock held in Ras Al Khor for fast fulfilment.'],
+                    ['icon' => 'fa-solid fa-truck', 'title' => 'Local supply', 'caption' => 'Distribution across Dubai and the wider UAE.'],
+                    ['icon' => 'fa-solid fa-earth-americas', 'title' => 'Export supply', 'caption' => 'Reliable shipping for regional and overseas buyers.'],
+                ],
             ],
             // Copy for the /products and /brands pages.
             'catalogue' => [
@@ -302,14 +321,14 @@ class HomepageContent
             'bestseller' => [
                 'eyebrow' => 'Selected products',
                 'heading' => 'Best Seller',
-                'subtitle' => 'Product examples below are placeholders. Ask for current availability and trade pricing.',
+                'subtitle' => 'Well-stocked lines that trade buyers reorder often. Confirm pricing and availability with sales.',
             ],
             'ordering' => [
                 'eyebrow' => 'Ordering',
                 'heading' => 'How ordering works',
                 'steps' => [
                     ['title' => 'Browse', 'caption' => 'Find a product by name, category or SKU.'],
-                    ['title' => 'Build a quote', 'caption' => 'Add products and quantities to your request.'],
+                    ['title' => 'Request a quote', 'caption' => 'Send SKUs and quantities through the quote form.'],
                     ['title' => 'Confirm pricing', 'caption' => 'Receive pricing and availability from the team.'],
                     ['title' => 'Arrange supply', 'caption' => 'Choose delivery or collection.'],
                 ],
@@ -318,9 +337,9 @@ class HomepageContent
                 'eyebrow' => 'Trade relationships',
                 'heading' => 'Testimonials',
                 'items' => [
-                    ['name' => 'Olivia Carter', 'role' => 'CEO', 'avatar' => 'images/avatars/olivia-carter.png', 'quote' => "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since 1966.", 'stars' => 5, 'highlight' => false],
-                    ['name' => 'Ethan Miller', 'role' => 'Product Designer', 'avatar' => 'images/avatars/ethan-miller.png', 'quote' => 'Lorem Ipsum is simply dummy text of the printing and typesetting industry.', 'stars' => 5, 'highlight' => true],
-                    ['name' => 'Ahmed Ali', 'role' => 'constriction head', 'avatar' => 'images/avatars/ahmed-ali.png', 'quote' => "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since 1966.", 'stars' => 5, 'highlight' => false],
+                    ['name' => 'Khalid Al Mansoori', 'role' => 'Workshop manager, Dubai', 'avatar' => 'images/avatars/olivia-carter.png', 'quote' => 'Reliable stock and clear trade pricing. When we need hinges, slides or cutting discs, Babji usually has what we need ready to collect.', 'stars' => 5],
+                    ['name' => 'Priya Nair', 'role' => 'Procurement, furniture manufacturer', 'avatar' => 'images/avatars/ethan-miller.png', 'quote' => 'We buy fasteners and fittings in volume. Quotes come back quickly and the team understands trade quantities.', 'stars' => 5],
+                    ['name' => 'Ahmed Hassan', 'role' => 'Site supervisor, Al Ain', 'avatar' => 'images/avatars/ahmed-ali.png', 'quote' => 'Good range of tools and consumables under one roof. Export packing for our Oman jobs has been consistent.', 'stars' => 5],
                 ],
             ],
             'newsletter' => [
@@ -338,6 +357,8 @@ class HomepageContent
                         ['label' => 'About Babji', 'url' => '/about'],
                         ['label' => 'Brands', 'url' => '/brands'],
                         ['label' => 'Trade Account', 'url' => '/trade-accounts'],
+                        ['label' => 'Careers', 'url' => '/career'],
+                        ['label' => 'Contact us', 'url' => '/contact'],
                     ]],
                     ['title' => 'Products', 'links' => [
                         ['label' => 'Hinges and slides', 'url' => '/products?q=hinge'],
@@ -346,14 +367,21 @@ class HomepageContent
                         ['label' => 'Cutting and drilling', 'url' => '/products?q=drill'],
                         ['label' => 'View all categories', 'url' => '/products'],
                     ]],
+                    ['title' => 'Policies', 'links' => [
+                        ['label' => 'Privacy policy', 'url' => '/privacy'],
+                        ['label' => 'Terms of use', 'url' => '/terms'],
+                        ['label' => 'Return policy', 'url' => '/return-policy'],
+                    ]],
                 ],
                 'contact_title' => 'Contact',
                 'address' => 'P.O.Box 27757, 18th Street, Ras al Khor Industrial Area 2, Al Aweer, Dubai, UAE.',
+                'address_url' => 'https://maps.google.com/?q=Babji+Trading+LLC+Ras+Al+Khor+Dubai',
                 'email' => 'sales@babji.com',
                 'phone' => '+971 4 2733291',
-                'copyright' => '© babji 2026 - All rights reserved Site by: Bohradevelopers',
+                'copyright' => '© babji '.date('Y').' - All rights reserved',
+                'credit_label' => 'Site by: Bohradevelopers',
+                'credit_url' => 'https://bohradevelopers.com',
             ],
         ];
     }
 }
-

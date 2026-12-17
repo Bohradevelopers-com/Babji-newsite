@@ -28,6 +28,36 @@ class ProductResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    public static function canAccess(): bool
+    {
+        return auth()->user()?->canViewCatalogue() ?? false;
+    }
+
+    public static function canCreate(): bool
+    {
+        return auth()->user()?->canManageCatalogue() ?? false;
+    }
+
+    public static function canEdit($record): bool
+    {
+        return auth()->user()?->canManageCatalogue() ?? false;
+    }
+
+    public static function canDelete($record): bool
+    {
+        return auth()->user()?->canManageCatalogue() ?? false;
+    }
+
+    public static function canForceDelete($record): bool
+    {
+        return auth()->user()?->canManageCatalogue() ?? false;
+    }
+
+    public static function canRestore($record): bool
+    {
+        return auth()->user()?->canManageCatalogue() ?? false;
+    }
+
     public static function form(Schema $schema): Schema
     {
         return ProductForm::configure($schema);
@@ -62,4 +92,3 @@ class ProductResource extends Resource
             ]);
     }
 }
-

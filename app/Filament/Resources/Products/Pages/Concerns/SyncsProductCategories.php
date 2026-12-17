@@ -22,5 +22,6 @@ trait SyncsProductCategories
         // Only keep ids that really exist.
         $valid = Category::whereIn('id', $ids)->pluck('id')->all();
         $this->record->categories()->sync(array_values(array_intersect($ids->all(), $valid)));
+        Category::flushMenuCache();
     }
 }

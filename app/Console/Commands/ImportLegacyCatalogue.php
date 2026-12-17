@@ -49,12 +49,14 @@ class ImportLegacyCatalogue extends Command
         $path = $this->argument('path');
         if (! is_file($path)) {
             $this->error("File not found: {$path}");
+
             return self::FAILURE;
         }
 
         $data = json_decode(File::get($path), true);
         if (! is_array($data) || ! isset($data['categories'], $data['brands'], $data['products'])) {
             $this->error('catalogue.json is not valid (needs categories, brands, products).');
+
             return self::FAILURE;
         }
 
@@ -73,10 +75,12 @@ class ImportLegacyCatalogue extends Command
                 $this->warn('Dry run: everything rolled back.');
             } else {
                 DB::commit();
+                Category::flushMenuCache();
             }
         } catch (\Throwable $e) {
             DB::rollBack();
-            $this->error('Import failed, rolled back: ' . $e->getMessage());
+            $this->error('Import failed, rolled back: '.$e->getMessage());
+
             return self::FAILURE;
         }
 
@@ -93,9 +97,9 @@ class ImportLegacyCatalogue extends Command
 
         $this->newLine();
         $this->table(['What', 'Count'], collect($this->stats)->map(fn ($v, $k) => [$k, $v])->values()->all());
-        $this->info('Totals now in DB: categories=' . Category::count()
-            . ' brands=' . Brand::count()
-            . ' products=' . Product::count());
+        $this->info('Totals now in DB: categories='.Category::count()
+            .' brands='.Brand::count()
+            .' products='.Product::count());
 
         return self::SUCCESS;
     }
@@ -107,7 +111,7 @@ class ImportLegacyCatalogue extends Command
             $existing = Category::where('legacy_id', $c['legacy_id'])->first();
             $attrs = [
                 'name' => $c['name'],
-                'image' => ! empty($c['image']) ? 'categories/' . $c['image'] : null,
+                'image' => ! empty($c['image']) ? 'categories/'.$c['image'] : null,
                 'description' => $c['description'] ?? null,
                 'seo_title' => $c['seo_title'] ?? null,
                 'seo_description' => isset($c['seo_description']) ? Str::limit($c['seo_description'], 500, '') : null,
@@ -143,7 +147,7 @@ class ImportLegacyCatalogue extends Command
             $existing = Brand::where('legacy_id', $b['legacy_id'])->first();
             $attrs = [
                 'name' => $b['name'],
-                'logo' => ! empty($b['logo']) ? 'brands/' . $b['logo'] : null,
+                'logo' => ! empty($b['logo']) ? 'brands/'.$b['logo'] : null,
                 'description' => $b['description'] ?? null,
                 'is_featured' => true, // all of them are shown in the live site's brand carousel
                 'sort' => $b['sort'] ?? 0,
@@ -256,14 +260,15 @@ class ImportLegacyCatalogue extends Command
     {
         $disk = Storage::disk('public');
         foreach (['categories', 'brands', 'products'] as $folder) {
-            $src = $dir . DIRECTORY_SEPARATOR . $folder;
+            $src = $dir.DIRECTORY_SEPARATOR.$folder;
             if (! is_dir($src)) {
                 $this->warn("Skipping images/{$folder}: not found");
+
                 continue;
             }
             $n = 0;
             foreach (File::files($src) as $file) {
-                $target = $folder . '/' . $file->getFilename();
+                $target = $folder.'/'.$file->getFilename();
                 if (! $disk->exists($target) || $disk->size($target) !== $file->getSize()) {
                     $stream = fopen($file->getPathname(), 'r');
                     $disk->put($target, $stream);
@@ -287,7 +292,7 @@ class ImportLegacyCatalogue extends Command
             ? $modelClass::withTrashed()
             : $modelClass::query();
         while ($query()->where('slug', $candidate)->exists()) {
-            $candidate = $slug . '-' . $i++;
+            $candidate = $slug.'-'.$i++;
         }
 
         return $candidate;
@@ -298,5 +303,3 @@ class ImportLegacyCatalogue extends Command
         $this->stats[$key] = ($this->stats[$key] ?? 0) + 1;
     }
 }
-
-

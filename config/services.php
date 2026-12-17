@@ -35,4 +35,23 @@ return [
         ],
     ],
 
+    /*
+    | MailerLite — set MAILERLITE_API_KEY in .env.
+    | driver: "classic" = Legacy/Classic API key (api.mailerlite.com/api/v2)
+    |         "modern"  = new MailerLite token (connect.mailerlite.com/api)
+    | Optional group IDs send subscribers into the right audience/list.
+    */
+    'mailerlite' => [
+        'driver' => env('MAILERLITE_DRIVER', 'classic'),
+        'key' => env('MAILERLITE_API_KEY'),
+        'groups' => [
+            'default' => env('MAILERLITE_GROUP_DEFAULT'),
+            'newsletter' => env('MAILERLITE_GROUP_NEWSLETTER'),
+            'contact' => env('MAILERLITE_GROUP_CONTACT'),
+            'quote' => env('MAILERLITE_GROUP_QUOTE'),
+            'trade' => env('MAILERLITE_GROUP_TRADE'),
+            'catalogue' => env('MAILERLITE_GROUP_CATALOGUE'),
+        ],
+    ],
+
 ];

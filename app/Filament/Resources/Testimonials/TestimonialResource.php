@@ -6,6 +6,7 @@ use App\Filament\Resources\Testimonials\Pages\CreateTestimonial;
 use App\Filament\Resources\Testimonials\Pages\EditTestimonial;
 use App\Filament\Resources\Testimonials\Pages\ListTestimonials;
 use App\Models\Testimonial;
+use App\Support\RegistersMediaUploads;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -35,15 +36,22 @@ class TestimonialResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    public static function canAccess(): bool
+    {
+        return auth()->user()?->canManageContent() ?? false;
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(2)->components([
             TextInput::make('name')->required(),
             TextInput::make('role'),
             Textarea::make('quote')->required()->rows(4)->columnSpanFull(),
-            FileUpload::make('avatar')->image()->avatar()->disk('public')->directory('homepage/avatars')->visibility('public'),
+            RegistersMediaUploads::watch(
+                FileUpload::make('avatar')->image()->avatar()->disk('public')->directory('homepage/avatars')->visibility('public'),
+                'homepage'
+            ),
             TextInput::make('stars')->numeric()->minValue(1)->maxValue(5)->default(5)->required(),
-            Toggle::make('highlight')->label('Highlighted card (green top border)'),
             Toggle::make('is_active')->label('Show on homepage')->default(true),
             TextInput::make('sort')->numeric()->default(0),
         ]);
@@ -60,7 +68,6 @@ class TestimonialResource extends Resource
                 TextColumn::make('role'),
                 TextColumn::make('quote')->limit(60),
                 TextColumn::make('stars')->numeric(),
-                ToggleColumn::make('highlight'),
                 ToggleColumn::make('is_active')->label('Active'),
                 TextColumn::make('sort')->numeric()->sortable(),
             ])

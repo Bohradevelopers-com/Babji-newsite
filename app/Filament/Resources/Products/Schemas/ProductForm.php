@@ -5,13 +5,15 @@ namespace App\Filament\Resources\Products\Schemas;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
+use App\Support\RegistersMediaUploads;
 use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
@@ -32,8 +34,7 @@ class ProductForm
                         ->label('Brand')
                         ->options(fn () => [self::NO_BRAND => 'None'] + Brand::orderBy('name')->pluck('name', 'id')->all())
                         ->searchable()
-                        ->required()
-                        ->placeholder('Select a brand (or None)')
+                        ->placeholder('Optional — select a brand or None')
                         ->formatStateUsing(fn ($state, string $operation) => $operation === 'edit' && blank($state) ? self::NO_BRAND : $state)
                         ->dehydrateStateUsing(fn ($state) => ($state === self::NO_BRAND || blank($state)) ? null : (int) $state)
                         ->columnSpanFull(),
@@ -80,6 +81,8 @@ class ProductForm
                         })
                         ->columnSpanFull(),
                     TextInput::make('slug')
+                        ->label('Slug')
+                        ->validationAttribute('slug')
                         ->required()
                         ->maxLength(255)
                         ->unique(ignoreRecord: true),
@@ -99,47 +102,53 @@ class ProductForm
 
                 Section::make('Media')->columns(2)->columnSpanFull()->schema([
                     // Stored as a path relative to storage/app/public, e.g. "products/52005350.jpg" (same as the legacy import).
-                    FileUpload::make('image')
-                        ->label('Featured image')
-                        ->image()
-                        ->disk('public')
-                        ->directory('products')
-                        ->visibility('public')
-                        ->imageEditor()
-                        ->imagePreviewHeight('200')
-                        ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
-                        ->maxSize(4096)
-                        ->required(fn (string $operation) => $operation === 'create')
-                        ->helperText('PNG/JPG, 780 × 1000 px recommended.'),
+                    RegistersMediaUploads::watch(
+                        FileUpload::make('image')
+                            ->label('Featured image')
+                            ->image()
+                            ->disk('public')
+                            ->directory('products')
+                            ->visibility('public')
+                            ->imageEditor()
+                            ->imagePreviewHeight('200')
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+                            ->maxSize(4096)
+                            ->required(fn (string $operation) => $operation === 'create')
+                            ->helperText('PNG/JPG, 780 × 1000 px recommended. Uploading a new image replaces and deletes the previous one.'),
+                        'products'
+                    ),
                     // Stored as a JSON array of paths, e.g. ["products/52005350_a.jpg", "products/52005350_b.jpg"].
-                    FileUpload::make('gallery')
-                        ->label('Gallery')
-                        ->image()
-                        ->multiple()
-                        ->reorderable()
-                        ->appendFiles()
-                        ->disk('public')
-                        ->directory('products')
-                        ->visibility('public')
-                        ->imageEditor()
-                        ->imagePreviewHeight('150')
-                        ->panelLayout('grid')
-                        ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
-                        ->maxSize(4096)
-                        ->helperText('Several images allowed. Drag to reorder.'),
+                    RegistersMediaUploads::watch(
+                        FileUpload::make('gallery')
+                            ->label('Gallery')
+                            ->image()
+                            ->multiple()
+                            ->reorderable()
+                            ->appendFiles()
+                            ->disk('public')
+                            ->directory('products')
+                            ->visibility('public')
+                            ->imageEditor()
+                            ->imagePreviewHeight('150')
+                            ->panelLayout('grid')
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+                            ->maxSize(4096)
+                            ->helperText('Several images allowed. Drag to reorder.'),
+                        'products'
+                    ),
                 ]),
 
                 Section::make('Pricing & stock')->columnSpanFull()->schema([
                     // Each price has its own "show" toggle. The input only appears (and is only
                     // required) while its toggle is on. Hidden prices keep their stored value.
-                    \Filament\Schemas\Components\Grid::make(['default' => 1, 'md' => 2])->schema([
-                        self::priceRow('show_price', 'price', 'Current price', true, 'Switch off to show "Price on request" on the website.'),
-                        self::priceRow('show_old_price', 'old_price', 'Previous price', false, 'Shown struck through when higher than the current price.'),
-                        self::priceRow('show_price_segment_1', 'price_segment_1', 'Segment 1 price', true, 'Only for customers in segment 1 (not shown publicly).'),
-                        self::priceRow('show_price_segment_2', 'price_segment_2', 'Segment 2 price', true, 'Only for customers in segment 2 (not shown publicly).'),
-                        self::priceRow('show_price_segment_3', 'price_segment_3', 'Segment 3 price', true, 'Only for customers in segment 3 (not shown publicly).'),
+                    Grid::make(['default' => 1, 'md' => 2])->schema([
+                        self::priceRow('show_price', 'price', 'Guest price', true, 'Public / guest price. Switch off to show "Price on request".'),
+                        self::priceRow('show_old_price', 'old_price', 'Previous price', false, 'Shown struck through for guests when higher than the guest price.'),
+                        self::priceRow('show_price_segment_1', 'price_segment_1', 'B2C price', true, 'Shown to B2C customers (self-registered accounts).'),
+                        self::priceRow('show_price_segment_2', 'price_segment_2', 'B2B price', true, 'Shown to B2B customers only.'),
+                        self::priceRow('show_price_segment_3', 'price_segment_3', 'Wholesale price', true, 'Best trade price — shown to Wholesale customers only.'),
                     ]),
-                    \Filament\Schemas\Components\Grid::make(['default' => 1, 'md' => 2])->schema([
+                    Grid::make(['default' => 1, 'md' => 2])->schema([
                         TextInput::make('stock_qty')
                             ->label('Stock')
                             ->required()
@@ -153,7 +162,6 @@ class ProductForm
                             ->helperText('For example NOS, PCS, SET.'),
                     ]),
                 ]),
-
 
                 Section::make('Details')->columnSpanFull()->schema([
                     Repeater::make('specifications')
@@ -194,6 +202,10 @@ class ProductForm
                     Toggle::make('is_active')
                         ->label('Active (visible on the site)')
                         ->default(true),
+                    Toggle::make('cart_enabled')
+                        ->label('Allow Add to Cart')
+                        ->helperText('Only when site cart is enabled in Site settings, and a storefront price is shown.')
+                        ->default(false),
                     Toggle::make('is_featured')
                         ->label('Featured (shown in Featured products on the homepage)')
                         ->default(false),
@@ -239,9 +251,9 @@ class ProductForm
     /**
      * One price: a "show" toggle and, while it is on, the price input (required only then).
      */
-    private static function priceRow(string $toggle, string $input, string $label, bool $defaultOn, string $hint): \Filament\Schemas\Components\Grid
+    private static function priceRow(string $toggle, string $input, string $label, bool $defaultOn, string $hint): Grid
     {
-        return \Filament\Schemas\Components\Grid::make(['default' => 1, 'sm' => 12])
+        return Grid::make(['default' => 1, 'sm' => 12])
             ->extraAttributes(['class' => 'items-start'])
             ->schema([
                 Toggle::make($toggle)
@@ -252,6 +264,7 @@ class ProductForm
                     ->columnSpan(['default' => 1, 'sm' => 4]),
                 TextInput::make($input)
                     ->label($label)
+                    ->validationAttribute($label)
                     ->prefix('AED')
                     ->numeric()
                     ->minValue(0)
@@ -263,6 +276,3 @@ class ProductForm
             ]);
     }
 }
-
-
-

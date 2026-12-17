@@ -3,11 +3,17 @@
 @use('App\Support\HomepageContent')
 @php
     $cc = HomepageContent::get()['catalogue'];
-    $heading = $category?->name ?? $brand?->name ?? ($q !== '' ? 'Results for “'.$q.'”' : $cc['heading']);
-    $filterUrl = function (array $override = []) use ($q, $brand, $category) {
+    $heading = $forcedHeading ?? $category?->name ?? $brand?->name ?? ($q !== '' ? 'Results for “'.$q.'”' : $cc['heading']);
+    $listingRoute = match ($forcedHeading ?? '') {
+        'New Stock Arrivals', 'New arrivals' => 'new-arrivals',
+        'Special Offers', 'Offers' => 'offers',
+        'Stock Clearance' => 'stock-clearance',
+        default => 'products.index',
+    };
+    $filterUrl = function (array $override = []) use ($q, $brand, $category, $listingRoute) {
         $params = array_merge(['q' => $q, 'brand' => $brand?->slug, 'category' => $category?->slug], $override);
 
-        return route('products.index', array_filter($params, fn ($v) => filled($v)));
+        return route($listingRoute, array_filter($params, fn ($v) => filled($v)));
     };
     // Ids of the selected category and its parents, so the tree stays open on the active branch.
     $activeIds = [];
@@ -18,8 +24,11 @@
 
 @section('content')
     <section class="container-site pb-[56px] pt-[40px] lg:pb-[100px] lg:pt-[64px]">
-        <x-section-heading :center="false" :eyebrow="$cc['eyebrow']" :title="$heading" />
+        <x-section-heading :center="false" :eyebrow="$cc['eyebrow']" :title="$heading" heading-tag="h1" />
         <p class="mt-[10px] text-[15px] font-light leading-[normal] text-ink lg:text-[18px] lg:leading-[23px]">{{ number_format($products->total()) }} {{ \Illuminate\Support\Str::plural('product', $products->total()) }}</p>
+        @if (($uncategorisedCount ?? 0) > 0 && ! $category)
+            <p class="mt-2 text-[14px] text-muted">{{ number_format($uncategorisedCount) }} products are not assigned to a category yet.</p>
+        @endif
 
         {{-- Applied filters, each removable. --}}
         @if ($q !== '' || $brand || $category)
@@ -33,7 +42,7 @@
                 @if ($q !== '')
                     <li><a href="{{ $filterUrl(['q' => null]) }}" class="inline-flex items-center gap-2 rounded-[10px] border border-muted bg-white px-4 py-2 text-ink transition hover:border-brand-600 hover:text-brand-600">Search: {{ $q }} <i class="fa-solid fa-xmark text-[13px]" aria-hidden="true"></i><span class="sr-only">Remove</span></a></li>
                 @endif
-                <li><a href="{{ route('products.index') }}" class="inline-flex items-center px-2 py-2 text-brand-600 hover:underline">Clear all</a></li>
+                <li><a href="{{ route($listingRoute) }}" class="inline-flex items-center px-2 py-2 text-brand-600 hover:underline">Clear all</a></li>
             </ul>
         @endif
 
@@ -56,7 +65,7 @@
                                 @php($open = in_array($cat->id, $activeIds))
                                 <li>
                                     <a href="{{ $filterUrl(['category' => $cat->slug]) }}" class="flex items-center justify-between gap-3 rounded-[6px] px-3 py-2 transition hover:bg-brand-50 {{ $open ? 'font-medium text-brand-600' : 'text-ink' }} {{ $category?->id === $cat->id ? 'bg-brand-50' : '' }}">
-                                        <span class="min-w-0 break-words">{{ $cat->name }}</span>
+                                        <span class="min-w-0 break-words">{{ \Illuminate\Support\Str::title(strtolower($cat->name)) }}</span>
                                         <span class="shrink-0 text-[14px] font-light {{ ($categoryCounts[$cat->id] ?? 0) > 0 ? 'text-muted' : 'text-muted/60' }}">{{ $categoryCounts[$cat->id] ?? 0 }}</span>
                                     </a>
                                     @if ($cat->children->isNotEmpty() && $open)
@@ -64,7 +73,7 @@
                                             @foreach ($cat->children as $sub)
                                                 <li>
                                                     <a href="{{ $filterUrl(['category' => $sub->slug]) }}" class="flex items-center justify-between gap-3 rounded-[6px] px-3 py-1.5 transition hover:bg-brand-50 {{ in_array($sub->id, $activeIds) ? 'bg-brand-50 font-medium text-brand-600' : 'text-ink' }}">
-                                                        <span class="min-w-0 break-words">{{ $sub->name }}</span>
+                                                        <span class="min-w-0 break-words">{{ \Illuminate\Support\Str::title(strtolower($sub->name)) }}</span>
                                                         <span class="shrink-0 text-[14px] font-light text-muted">{{ $categoryCounts[$sub->id] ?? 0 }}</span>
                                                     </a>
                                                 </li>
